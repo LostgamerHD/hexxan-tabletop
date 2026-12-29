@@ -1,0 +1,29 @@
+# Choir of the Barrier (alpha)
+
+[Commander]
+1x Apostle of Sera
+
+[Main Deck]
+4x Familiar of Sera
+4x Candle Acolyte
+4x Ash Sentinel
+4x Ruin Watcher
+4x Hollow Knight
+4x Ivory Guardian
+4x Cathedral Hound
+4x Veiled Seer
+4x Ossuary Golem
+4x Dragon of Damnation
+4x Silent Crusader
+4x Clear Sight
+2x Guiding Flame
+
+[Soul Deck]
+1x Ember Ward
+1x Soul: Guiding Flame
+1x Clarity
+1x Sigil of Retreat
+1x Severance
+1x Last Litany
+
+[Sealed Deck]

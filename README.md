@@ -1,4 +1,6 @@
-# HEXXAN — The Barrier, 0.6 tabletop alpha: Resonance
+# HEXXAN — The Barrier, 0.7 tabletop alpha: Covenant of the Hollow
+
+**Updating from 0.6? Start with [docs/UPDATE-0.7.md](docs/UPDATE-0.7.md).** The existing Worker, Durable Objects and secret stay unchanged.
 
 **Updating from 0.5? Start with [docs/UPDATE-0.6.md](docs/UPDATE-0.6.md).** Use your existing repository and Worker.
 
