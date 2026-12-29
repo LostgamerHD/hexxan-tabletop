@@ -1,4 +1,6 @@
-# HEXXAN — The Barrier, 0.5 tabletop alpha: Ink & Ivory
+# HEXXAN — The Barrier, 0.6 tabletop alpha: Resonance
+
+**Updating from 0.5? Start with [docs/UPDATE-0.6.md](docs/UPDATE-0.6.md).** Use your existing repository and Worker.
 
 **Already deployed v0.4? Follow [docs/UPDATE-0.5.md](docs/UPDATE-0.5.md) first. Do not create a new Worker or reset your administrator secret.** The original installation guide below is for a fresh deployment.
 

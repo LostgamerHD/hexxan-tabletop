@@ -43,3 +43,50 @@ test('accounts, permissions, publication, room isolation and synchronized action
 
  await a.request('/api/logout','POST');assert.equal((await a.request('/api/me')).status,401);assert.equal((await a.request('/api/login','POST',{username:'player_one',password:'long-player-password'})).status,200)
 });
+
+test('profile avatars are bounded, persisted, reflected in room and removable',async()=>{
+ const env=setup(),a=client(env),b=client(env);let ua=(await a.request('/api/register','POST',{username:'profile_a',password:'long-player-password'})).user;
+ let ub=(await b.request('/api/register','POST',{username:'profile_b',password:'long-player-password'})).user;
+ let png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR42mNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==';
+ assert.equal((await a.request('/api/profile','POST',{displayName:'A',bio:'',avatar:'https://example.com/image.png'})).status,400);
+ assert.equal((await a.request('/api/profile','POST',{displayName:'A',bio:'',avatar:'data:image/svg+xml;base64,PHN2Zy8+'})).status,400);
+ assert.equal((await a.request('/api/profile','POST',{displayName:'A',bio:'',avatar:'data:image/png;base64,'+Buffer.alloc(100000).toString('base64')})).status,400);
+ let saved=await a.request('/api/profile','POST',{displayName:'The Warlock',bio:'Hello',avatar:png});assert.equal(saved.status,200);assert.match(saved.user.avatar,/^\/api\/avatar\?id=[a-f0-9]{32}&v=[a-f0-9]{16}$/);
+ let response=await worker.fetch(new Request('https://hexxan.test'+saved.user.avatar),env);assert.equal(response.status,200);assert.equal(response.headers.get('Content-Type'),'image/png');assert.deepEqual(Buffer.from(await response.arrayBuffer()),Buffer.from(png.split(',')[1],'base64'));
+ assert.equal((await a.request('/api/me')).user.avatar,saved.user.avatar);
+ let da=(await a.request('/api/decks','POST',{deck:starter()})).deck,db=(await b.request('/api/decks','POST',{deck:starter()})).deck;
+ let room=(await a.request('/api/rooms/create','POST',{deckId:da.id})).room,code=room.code;
+ room=(await b.request('/api/rooms/join','POST',{code,deckId:db.id})).room;
+ assert.equal(room.players.find(p=>p.id===ua.id).avatar,saved.user.avatar);
+ await a.request('/api/profile','POST',{displayName:'Updated',bio:'Hello',avatar:''});
+ assert.equal((await a.request('/api/me')).user.avatar,'');
+ assert.equal((await worker.fetch(new Request('https://hexxan.test'+saved.user.avatar),env)).status,404);
+ await a.request('/api/rooms/state?code='+code);let rb=(await b.request('/api/rooms/state?code='+code)).room;
+ assert.equal(rb.players.find(p=>p.id===ua.id).avatar,'');assert.equal(rb.players.find(p=>p.id===ua.id).name,'Updated');
+});
+
+test('public battle cues synchronize without doing combat or exposing hidden cards',async()=>{
+ const env=setup(),a=client(env),b=client(env);let ua=(await a.request('/api/register','POST',{username:'battle_a',password:'long-player-password'})).user,ub=(await b.request('/api/register','POST',{username:'battle_b',password:'long-player-password'})).user;
+ let da=(await a.request('/api/decks','POST',{deck:starter()})).deck,db=(await b.request('/api/decks','POST',{deck:starter()})).deck;
+ let r=(await a.request('/api/rooms/create','POST',{deckId:da.id})).room,code=r.code;
+ r=(await b.request('/api/rooms/join','POST',{code,deckId:db.id})).room;
+ const act=async(client,action)=>{let response=await client.request('/api/rooms/action','POST',{code,version:r.version,action});if(response.status===200)r=response.room;return response};
+ r=(await a.request('/api/rooms/state?code='+code)).room;
+ let mine=r.players.find(p=>p.id===ua.id),first=mine.cards.find(c=>c.zone==='hand'&&r.catalog.find(d=>d.id===c.cid)?.family==='Unit');
+ if(!first){let deck=(await a.request('/api/rooms/inspect?code='+code)).cards;let card=deck.find(c=>SEED.find(d=>d.id===c.cid)?.family==='Unit');assert.ok(card);assert.equal((await act(a,{type:'take',iid:card.iid})).status,200);first=r.players.find(p=>p.id===ua.id).cards.find(c=>c.iid===card.iid)}assert.ok(first);assert.equal((await act(a,{type:'move',iid:first.iid,zone:'field',slot:'A-FL'})).status,200);
+ assert.equal(r.events.at(-1).kind,'summon');
+ r=(await b.request('/api/rooms/state?code='+code)).room;let opponent=r.players.find(p=>p.id===ub.id),second=opponent.cards.find(c=>c.zone==='hand');
+ assert.equal((await act(b,{type:'move',iid:second.iid,zone:'field',slot:'B-FR'})).status,200);
+ assert.equal((await act(b,{type:'flip',iid:second.iid})).status,200);
+ r=(await a.request('/api/rooms/state?code='+code)).room;
+ let before=structuredClone(r.players);
+ assert.equal((await act(a,{type:'battleCue',kind:'declare',iid:first.iid,target:second.iid,support:first.iid})).status,400);
+ assert.equal((await act(a,{type:'battleCue',kind:'declare',iid:second.iid,target:'soul'})).status,400);
+ assert.equal((await act(a,{type:'battleCue',kind:'declare',iid:first.iid,target:second.iid})).status,200);
+ assert.deepEqual(r.players,before);assert.equal(r.events.at(-1).kind,'attack');assert.equal(r.events.at(-1).target,second.iid);assert.equal(r.events.at(-1).cid,undefined);assert.equal(r.pendingAttack.owner,ua.id);
+ let remote=(await b.request('/api/rooms/state?code='+code)).room;assert.deepEqual(remote.events,r.events);assert.deepEqual(remote.pendingAttack,r.pendingAttack);
+ assert.equal((await b.request('/api/rooms/action','POST',{code,version:r.version,action:{type:'battleCue',kind:'hit'}})).status,400);
+ await new Promise(resolve=>setTimeout(resolve,370));
+ assert.equal((await act(a,{type:'battleCue',kind:'hit'})).status,200);assert.equal(r.pendingAttack,null);assert.equal(r.events.at(-1).kind,'hit');assert.deepEqual(r.players,before);
+ r=(await b.request('/api/rooms/state?code='+code)).room;assert.equal((await act(b,{type:'fracture',amount:2})).status,200);assert.equal(r.events.at(-1).kind,'fracture');assert.equal(r.events.at(-1).amount,2);
+});
