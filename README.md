@@ -1,4 +1,6 @@
-# HEXXAN — The Barrier, 0.4 tabletop alpha
+# HEXXAN — The Barrier, 0.5 tabletop alpha: Ink & Ivory
+
+**Already deployed v0.4? Follow [docs/UPDATE-0.5.md](docs/UPDATE-0.5.md) first. Do not create a new Worker or reset your administrator secret.** The original installation guide below is for a fresh deployment.
 
 A GitHub-ready Cloudflare Workers project. This is a private-room manual/assisted tabletop, not a fully automated competitive game. The v0.3 Incarnation rulebook is in docs/RULEBOOK.md.
 
@@ -38,7 +40,7 @@ From the extracted folder:
 
     git init
     git add .
-    git commit -m "Hexxan tabletop alpha 0.4"
+    git commit -m "Hexxan tabletop alpha 0.5"
     git branch -M main
     git remote add origin https://github.com/YOUR_USERNAME/hexxan-tabletop.git
     git push -u origin main
