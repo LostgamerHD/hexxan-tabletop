@@ -1,4 +1,4 @@
-# HEXXAN 0.11.2 — clean repository replacement
+# HEXXAN 0.11.3 — clean repository replacement
 
 This package uses the original Cloudflare Workers layout. No dist folder is needed.
 Do not upload this ZIP itself or flatten the directories. Preserve the existing
@@ -33,7 +33,7 @@ Cloudflare Worker named hexxan-tabletop, its Durable Objects and ADMIN_SETUP_KEY
 - Asset directory: ./public (already set in wrangler.jsonc)
 
 The deploy script runs release validation before invoking Wrangler. Look for
-HEXXAN 0.11.2 RELEASE VERIFIED and Wrangler reading /opt/buildhome/repo/public.
+HEXXAN 0.11.3 RELEASE VERIFIED and Wrangler reading /opt/buildhome/repo/public.
 The deployed commit must match the new commit in GitHub.
 
 Alternative: from the clone, after npm install and npm test, run
@@ -42,12 +42,12 @@ npm run deploy
 
 Only deploy from the account that owns the existing Worker. Do not create a new
 Worker, change the name or migration tag, delete bindings, or reset the secret.
-After deployment, refresh the site and check the footer for 0.11.2. Solo practice is
+After deployment, refresh the site and check the footer for 0.11.3. Solo practice is
 under Duel Rooms after signing in and saving a legal deck.
 
 The release checker and tests run locally without Wrangler or Cloudflare access.
 Live deployment and existing account data are not modified by the checker.
 
-Start new duels after deploying so all cards use the updated rules and migrated card definitions. The music manager requires no new binding.
+This is an audio-only update. No rules or data migration is needed. The music manager requires no new binding. Existing sound preferences, rooms and decks are preserved.
 
 Multiplayer testing: use two independent browser sessions (normal window + private window, two browser profiles or two devices). Normal tabs of one profile share the same login cookie. Create an Automatic room on the first account and join its exact code from the other account. The connection badge should show 2/2 players. If either account was previously signed in in another normal tab, open an isolated private window instead.

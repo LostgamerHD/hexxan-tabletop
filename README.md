@@ -1,6 +1,6 @@
-# HEXXAN — The Barrier, 0.11.2: Online Synchronization
+# HEXXAN — The Barrier, 0.11.3: Paper Interface Audio
 
-**Current release:** [0.11.2 update notes](docs/UPDATE-0.11.2.md). For player rules, see [the in-game rulebook](public/rulebook.html). Earlier release notes below are historical.
+**Current release:** [0.11.3 update notes](docs/UPDATE-0.11.3.md). For player rules, see [the in-game rulebook](public/rulebook.html). Earlier release notes below are historical.
 
 **Updating from 0.8.1? Read [docs/UPDATE-0.8.2.md](docs/UPDATE-0.8.2.md).** Deploy both the frontend and Worker together.
 

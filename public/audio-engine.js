@@ -1,4 +1,4 @@
-import {SOUND_CUES} from './sound-cues.js?v=111';
+import {SOUND_CUES} from './sound-cues.js?v=113';
 // A single shared SFX bus per page. Master changes/mute affect already-playing voices.
 const clamp=n=>Math.max(0,Math.min(1,Number(n)||0));
 function read(key,fallback){try{let v=localStorage.getItem(key);return v===null?fallback:clamp(v)}catch{return fallback}}
@@ -17,13 +17,30 @@ export function setSoundSettings(next){
 }
 function load(file){
  if(buffers.has(file))return Promise.resolve(buffers.get(file));if(loads.has(file))return loads.get(file);
- let p=fetch('/assets/sfx/'+file+'.mp3',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('Sound unavailable');return r.arrayBuffer()}).then(b=>context.decodeAudioData(b)).then(b=>{buffers.set(file,b);return b}).catch(()=>null);
+ let p=fetch('/assets/sfx/'+file+'.mp3',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('Sound unavailable');return r.arrayBuffer()}).then(b=>context.decodeAudioData(b)).then(b=>{buffers.set(file,b);return b}).catch(()=>{loads.delete(file);return null});
  loads.set(file,p);return p;
 }
-// Short noise/tap fallback avoids the old laser-like interface beep if a sample cannot load.
+// A short, dry friction sound for uncached/failed samples. No pitched oscillator,
+// bass transient or resonant filter: the first click must sound like paper too.
+export function paperFallbackWaveform(sampleRate){
+ const x=new Float32Array(Math.floor(sampleRate*.095));
+ let seed=139,low=0,high=0;
+ const hp=1-Math.exp(-2*Math.PI*1800/sampleRate),lp=1-Math.exp(-2*Math.PI*7600/sampleRate);
+ for(let i=0;i<x.length;i++){
+  seed=(seed*16807)%2147483647;
+  const white=seed/2147483647*2-1;
+  low+=hp*(white-low);high+=lp*(white-low-high);
+  const t=i/sampleRate;
+  const brush=Math.min(1,t/.005)*Math.exp(-t/.031);
+  const fiber=Math.exp(-(((t-.027)/.006)**2))*.24;
+  x[i]=high*(brush*.7+fiber)*Math.min(1,(x.length-i)/(sampleRate*.008));
+ }
+ return x;
+}
 function fallback(){
- if(!context)return null;let b=context.createBuffer(1,Math.floor(context.sampleRate*.065),context.sampleRate),x=b.getChannelData(0);
- let seed=139;for(let i=0;i<x.length;i++){seed=(seed*16807)%2147483647;let t=i/context.sampleRate;x[i]=((seed/2147483647*2-1)*.36+Math.sin(2*Math.PI*320*t)*.46)*Math.min(1,t/.002)*Math.exp(-t/.013)}return b;
+ if(!context)return null;
+ const x=paperFallbackWaveform(context.sampleRate);
+ const b=context.createBuffer(1,x.length,context.sampleRate);b.getChannelData(0).set(x);return b;
 }
 export function unlockSound(force=false){
  if(settings.muted)return Promise.resolve(false);

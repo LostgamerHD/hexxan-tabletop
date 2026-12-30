@@ -56,8 +56,8 @@ test('audio engine and delegated interaction events: unlock, one click, hand var
   createBufferSource(){let s={playbackRate:{value:1},connect(){},disconnect(){},start(){starts.push(s.buffer.tag)},stop(){stops.push(s.buffer.tag);s.onended?.()}};return s}
  }
  globalThis.AudioContext=FakeAudioContext;
- const audio=await import('../public/audio-engine.js?v=111');
- const {installInteractionAudio}=await import('../public/interaction-audio.js?v=111');installInteractionAudio();
+ const audio=await import('../public/audio-engine.js?v=113');
+ const {installInteractionAudio}=await import('../public/interaction-audio.js?v=113');installInteractionAudio();
  // Minimal event surface: enough to exercise real delegated callback routing (not a renderer).
  class El{
   constructor(tags=[],parent=null,meta={}){this.nodeType=1;this.tags=tags;this.parentElement=parent;this.id=meta.id||'';this.dataset=meta.dataset||{};this.tagName='DIV';this.textContent=meta.name||'';this.classList={contains:c=>tags.includes('.'+c)}}
@@ -71,13 +71,29 @@ test('audio engine and delegated interaction events: unlock, one click, hand var
  const ritual=new El(['button','.ritual-action'],card1,{id:'commitGuard'}),ritualChild=new El([],ritual);
  assert.equal(audio.playSound('cardHover'),false);assert.equal(starts.length,0);
  emit('pointerdown',ritualChild);await wait(5);
- emit('click',ritualChild);await wait(5);assert.equal(starts.filter(s=>s.includes('ui-confirm.mp3')).length,1);assert.equal(starts.filter(s=>s.includes('ui-select.mp3')).length,0);
- emit('pointerover',child);await wait(85);emit('pointerover',new El([],preview),{relatedTarget:child});assert.equal(starts.filter(s=>s.includes('ui-card-hover')).length,1);
- emit('pointerover',card2,{relatedTarget:card1});assert.equal(starts.filter(s=>s.includes('ui-card-hover')).length,2);assert.notEqual(starts.at(-1),starts.at(-2));
- const disabled=new El(['button',':disabled']);emit('click',disabled);assert.ok(!starts.some(s=>s.includes('ui-click')));
- emit('dragstart',card1);assert.ok(starts.some(s=>s.includes('ui-pickup')));emit('drop',new El(['[data-slot]']));assert.ok(starts.some(s=>s.includes('ui-place')));emit('dragend',card1);
+ emit('click',ritualChild);await wait(5);assert.equal(starts.filter(s=>s.includes('paper-confirm.mp3')).length,1);assert.equal(starts.filter(s=>s.includes('paper-select.mp3')).length,0);
+ emit('pointerover',child);await wait(85);emit('pointerover',new El([],preview),{relatedTarget:child});assert.equal(starts.filter(s=>s.includes('paper-hover')).length,1);
+ emit('pointerover',card2,{relatedTarget:card1});assert.equal(starts.filter(s=>s.includes('paper-hover')).length,2);assert.notEqual(starts.at(-1),starts.at(-2));
+ const disabled=new El(['button',':disabled']);emit('click',disabled);assert.ok(!starts.some(s=>s.includes('paper-menu-click')));
+ emit('dragstart',card1);assert.ok(starts.some(s=>s.includes('paper-pickup')));emit('drop',new El(['[data-slot]']));assert.ok(starts.some(s=>s.includes('paper-place')));emit('dragend',card1);
  audio.setSoundSettings({master:.5,sfx:.4});assert.equal(storage.get('hx-master'),'0.5');assert.equal(audio.soundSettings().sfx,.4);
  const count=starts.length;audio.setSoundSettings({muted:true});assert.equal(audio.playSound('confirm'),false);assert.equal(starts.length,count);assert.ok(stops.length>0);
- audio.setSoundSettings({muted:false});contexts[0].state='suspended';emit('pointerdown',card1);await wait(5);assert.equal(contexts[0].state,'running');await wait(100);audio.playSound('select');assert.ok(starts.some(s=>s.includes('ui-select')));assert.equal(contexts.length,1);
+ audio.setSoundSettings({muted:false});contexts[0].state='suspended';emit('pointerdown',card1);await wait(5);assert.equal(contexts[0].state,'running');await wait(100);audio.playSound('select');assert.ok(starts.some(s=>s.includes('paper-select')));assert.equal(contexts.length,1);
  document.hidden=true;assert.equal(audio.playSound('hit'),false);
+});
+
+test('interface uses the new paper assets and the unloaded audio fallback has no low-frequency thud',async()=>{
+ for(const cue of ['hover','cardHover','click','select','confirm','cancel','nav','toggle','pickup','place','shuffle','ready','charge','spend','priority','guardRequest','error','success','sacrifice','card','draw','maneuver','departure','counter']){
+  assert.ok(SOUND_CUES[cue].files.every(file=>file.startsWith('paper-')),cue);
+ }
+ const {paperFallbackWaveform}=await import('../public/audio-engine.js?v=113');
+ const x=paperFallbackWaveform(44100);
+ assert.ok(x.length>3000&&x.length<5000);
+ assert.ok(x.every(Number.isFinite));
+ // A 320Hz sine dominated the previous fallback. Compare that band against
+ // the broad high-frequency friction of the new noise-only fallback.
+ const energy=(hz)=>{let a=0,b=0;for(let i=0;i<x.length;i++){a+=x[i]*Math.cos(2*Math.PI*hz*i/44100);b+=x[i]*Math.sin(2*Math.PI*hz*i/44100)}return a*a+b*b};
+ const low=[180,220,260,300,320,350,400,500].reduce((n,f)=>n+energy(f),0)/8;
+ const hi=[1800,2200,2700,3200,4000,4700,5500,6500].reduce((n,f)=>n+energy(f),0)/8;
+ assert.ok(hi>low*2,{low,hi});
 });

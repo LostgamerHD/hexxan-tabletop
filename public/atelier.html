@@ -174,4 +174,4 @@ $('publish').onclick=async()=>{if(!confirm('Publish the selected card and both C
 let r=await fetch('/api/admin/card',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({card:c})});let d=await r.json();if(!r.ok)throw Error(d.error||'Publish failed');setStatus('Published revision '+d.card.revision+' to shared databank.');alert('Published '+d.card.front.name+' (revision '+d.card.revision+'). Refresh the administrator databank.')}catch(e){setStatus(e.message);alert(e.message)}finally{faceId=oldFace;backView=oldBack;b.disabled=false;render()}};
 
 init();
-</script><script type="module" src="/interaction-audio.js?v=111"></script></body></html>
+</script><script type="module" src="/interaction-audio.js?v=113"></script></body></html>

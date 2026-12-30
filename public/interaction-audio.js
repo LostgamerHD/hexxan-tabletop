@@ -1,5 +1,5 @@
-import {installAudioUnlock,playSound} from './audio-engine.js?v=111';
-import {interactionCue} from './sound-cues.js?v=111';
+import {installAudioUnlock,playSound} from './audio-engine.js?v=113';
+import {interactionCue} from './sound-cues.js?v=113';
 
 const BUTTON='button,a[href],summary,[role="button"],input[type="submit"],input[type="button"]';
 const CARD='[data-piece],.card-art[data-preview],.arena-pile-dialog [data-id]';

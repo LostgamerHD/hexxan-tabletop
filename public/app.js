@@ -1,12 +1,12 @@
 import {createRoomSync,checkRoomSnapshot,syncProblem} from './room-sync.js?v=112';
-import './interaction-audio.js?v=111';
+import './interaction-audio.js?v=113';
 import {renderArena} from './arena.js?v=112';
 import {hasHaste} from './keywords.js';
-import {mountMusicManager} from './admin-music.js?v=111';
+import {mountMusicManager} from './admin-music.js?v=113';
 import {installCardType} from './card-type.js?v=105';
 installCardType();
 import {linkedPairs,isCombat,suggestedTargets,SOUL_WARD} from './battle.js?v=111';
-import {audioControls,bindAudioControls,bindLinkControl,renderDuelFX,resetDuelFX,showHoverLinks,clearHoverLinks,playSound} from './duel-fx.js?v=111';
+import {audioControls,bindAudioControls,bindLinkControl,renderDuelFX,resetDuelFX,showHoverLinks,clearHoverLinks,playSound} from './duel-fx.js?v=113';
 import {validateDeck,formatDeck,parseDeck,emptyDeck,sectionFor} from './rules.js';
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 let user=null,cat=[],decks=[],deck=null,room=null,roomCode=sessionStorage.getItem('hx-room')||'',selected=null,view=localStorage.getItem('hx-view')||'perspective',busy=false,tab='home';
