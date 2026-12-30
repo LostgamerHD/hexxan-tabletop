@@ -1,4 +1,6 @@
-# HEXXAN — The Barrier, 0.8.2: Playmat & Commander Hotfix
+# HEXXAN — The Barrier, 0.10.5: Ritual Interface & Typography
+
+**Current release:** [0.10.5 update notes](docs/UPDATE-0.10.5.md). For player rules, see [the in-game rulebook](public/rulebook.html). Earlier release notes below are historical.
 
 **Updating from 0.8.1? Read [docs/UPDATE-0.8.2.md](docs/UPDATE-0.8.2.md).** Deploy both the frontend and Worker together.
 
@@ -12,7 +14,7 @@
 
 **Already deployed v0.4? Follow [docs/UPDATE-0.5.md](docs/UPDATE-0.5.md) first. Do not create a new Worker or reset your administrator secret.** The original installation guide below is for a fresh deployment.
 
-A GitHub-ready Cloudflare Workers project. This is a private-room manual/assisted tabletop and automatic starter playtest, not a fully automated competitive game. The v0.3 Incarnation rulebook is in docs/RULEBOOK.md.
+A GitHub-ready Cloudflare Workers project. This is a private-room manual/assisted tabletop and automatic starter playtest, not a fully automated competitive game. The current player-facing rules are in public/rulebook.html; docs/RULEBOOK.md is historical.
 
 ## What is included
 

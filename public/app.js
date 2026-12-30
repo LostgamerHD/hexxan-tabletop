@@ -1,4 +1,6 @@
-import {renderArena} from './arena.js?v=095';
+import {renderArena} from './arena.js?v=105';
+import {installCardType} from './card-type.js?v=105';
+installCardType();
 import {linkedPairs,isCombat,suggestedTargets,SOUL_WARD} from './battle.js';
 import {audioControls,bindAudioControls,bindLinkControl,renderDuelFX,resetDuelFX} from './duel-fx.js';
 import {validateDeck,formatDeck,parseDeck,emptyDeck,sectionFor} from './rules.js';
@@ -18,7 +20,7 @@ const face=(c,form='front')=>form==='warlord'&&c?.warlord?c.warlord:c?.front;
 const imageURL=v=>typeof v==='string'&&(/^\/assets\/[a-zA-Z0-9_.-]+$/.test(v)||/^\/api\/asset\?id=[a-f0-9]{32}$/.test(v))?v:'';
 const seedFaces=new Set(["acolyte-front", "apostle-front", "apostle-warlord", "clarity-front", "dragon-front", "flame-front", "golem-front", "guardian-front", "hounds-front", "knight-front", "litany-front", "retreat-front", "seer-front", "sentinel-front", "severance-front", "sight-front", "soul-flame-front", "sword-front", "ward-front", "watcher-front"]);
 const roman=n=>['','I','II','III','IV'][n]||String(n??'');
-const printedTokens=t=>esc(t).replace(/\bChain\s+(\d+)\s*\+/gi,(_,n)=>'<span class="hx-chain-cost">CHAIN <b>'+n+'</b></span>').replace(/\[([^\]\n]+)\]/g,(_,v)=>'<span class="inline-key">'+v.replace(/^MANA:/i,'MANA ').replace(/^CRIT:/i,'CRIT ')+'</span>');
+const printedTokens=t=>esc(t).replace(/\bChain\s+(\d+)\s*\+/gi,(_,n)=>'<span class="hx-chain-cost">CHAIN <span class="hx-chain-number">'+n+'+</span></span>').replace(/\[([^\]\n]+)\]/g,(_,v)=>'<span class="inline-key">'+v.replace(/^MANA:/i,'MANA ').replace(/^CRIT:/i,'CRIT ')+'</span>');
 function cardArt(c,f,hidden=false){
  if(hidden||!c||!f)return '<div class="card-art covered"><img class="render" src="'+back+'" alt="Hidden card"></div>';
  let seedKey=c.id+'-'+(f===c.warlord?'warlord':'front'),r=imageURL(f.render)||(c.revision===1&&seedFaces.has(seedKey)?'/assets/seed-cards/'+seedKey+'.webp':''),preview=' data-preview="'+esc(c.id)+'" data-form="'+(f===c.warlord?'warlord':'front')+'"';

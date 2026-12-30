@@ -1,5 +1,20 @@
 import {MAT_ZONES,rectStyle,fieldPlacements} from './playmat.js?v=095';
 /* Phase 3 original battlefield: direct selection, authoritative legal actions. */
+export function renderRitualControls(raw,esc){
+  const buttons=[...raw.matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)].map(m=>m[0]);
+  const instruction=raw.replace(/<button\b[^>]*>[\s\S]*?<\/button>/g,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+  if(!buttons.length)return '<div class="ritual-hint-only" role="status">'+raw+'</div>';
+  const mainIndex=Math.max(0,buttons.findIndex(b=>/class="[^"]*primary/.test(b)));
+  const primary=buttons[mainIndex],satellites=buttons.filter((_,i)=>i!==mainIndex);
+  // Preserve action IDs/data attributes, but replace legacy visual classes.
+  const circle=(b,kind,pos='')=>b.replace(/<button\b/,'<button type="button"').replace(/class="([^"]*)"/,(_,classes)=>'class="ritual-action '+kind+(classes.includes('ability-button')?' ability-button':'')+'"'+pos).replace(/>([\s\S]*?)<\/button>$/,'><span class="ritual-label">$1</span></button>');
+  const extra=Math.max(0,Math.ceil((satellites.length-5)/3));
+  const places=[[2,1],[1,2],[3,1],[1,3],[1,1]];
+  const position=(i)=>{const [col,row]=i<5?places[i]:[(i-5)%3+1,0];return ' style="grid-column:'+col+';grid-row:'+(i<5?row+extra:Math.floor((i-5)/3)+1)+'"'};
+  const single=satellites.length===0;
+  return '<div class="ritual-controls" aria-label="Duel actions"><div class="ritual-instruction" role="status">'+esc(instruction)+'</div><div class="ritual-orbit '+(single?'single':'')+'">'+circle(primary,'ritual-primary',single?'':' style="grid-column:2 / span 2;grid-row:'+(2+extra)+' / span 2"')+satellites.map((b,i)=>circle(b,'ritual-satellite',position(i))).join('')+'</div></div>';
+ }
+
 export function renderArena(ctx){
  const {room,me,op,view,ui,esc,piece,cardArt,face,roomDef,identity,imageURL,back,dialog,inspectCard,action,run,toast,set,q,btn,on,api,seatQuery,SOUL_WARD,suggestedTargets,linkedPairs,redraw,select,getSelected,changeView,switchSeat,audioControls,bindAudioControls,bindLinkControl,battleGuide,fractures}=ctx;
  if(ui.inspector===undefined)ui.inspector=true; if(ui.zoom===undefined)ui.zoom=1; if(ui.panX===undefined)ui.panX=0; if(ui.panY===undefined)ui.panY=0;
@@ -31,16 +46,7 @@ export function renderArena(ctx){
   let c=p?.cards.find(c=>roomDef(c)?.family==='Commander'),f=face(roomDef(c),c?.form),art=imageURL(f?.art)||imageURL(f?.render);
   return '<div class="arena-hud '+(room.active===p?.id?'turn-active':'')+' '+(p===me?'hud-own':'hud-enemy')+'">'+'<div class="hud-foreground">'+identity(p,p===me?'You':'Opponent')+'<div class="hud-commander">'+esc(f?.name||'No Commander')+'</div><div class="hud-values"><span>RANK <b>'+ (p?.rank||1)+'</b></span><span>MANA <b>'+ (p?.mana||0)+'</b></span><span>DECK <b>'+ (p?.deckCount||0)+'</b></span></div></div></div>';
  }
- function ritualControls(){
-  const raw=context();
-  const buttons=[...raw.matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)].map(m=>m[0]);
-  const instruction=raw.replace(/<button\b[^>]*>[\s\S]*?<\/button>/g,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
-  if(!buttons.length)return '<div class="ritual-hint-only" role="status">'+raw+'</div>';
-  const primary=buttons.find(b=>/class="[^"]*primary/.test(b))||buttons[0];
-  const satellites=buttons.filter(b=>b!==primary);
-  const circle=b=>b.replace(/<button\b/,'<button type="button"').replace(/class="([^"]*)"/,'class="$1 ritual-action"');
-  return '<div class="ritual-controls" aria-label="Duel actions"><div class="ritual-instruction" role="status">'+esc(instruction)+'</div><div class="ritual-orbit"><div class="ritual-runes" aria-hidden="true">✧ · ◇ · ✧ · ◇ · ✧</div><div class="ritual-primary">'+circle(primary)+'</div>'+satellites.map((b,i)=>'<div class="ritual-satellite satellite-'+(i%5)+'">'+circle(b)+'</div>').join('')+'</div></div>';
- }
+ function ritualControls(){return renderRitualControls(context(),esc)}
  function commanderArt(p,which){let c=p?.cards.find(c=>roomDef(c)?.family==='Commander'),f=face(roomDef(c),c?.form),art=imageURL(f?.art)||imageURL(f?.render);return art?'<div class="commander-rail-art '+which+'" aria-hidden="true"><img src="'+esc(art)+'" alt=""></div>':''}
  function place(html,rect){return '<div class="mat-placement" style="'+rectStyle(rect)+'">'+html+'</div>'}
  function sideZones(p,z,ownSide){
@@ -70,7 +76,7 @@ export function renderArena(ctx){
   return (chosen?'<span>'+esc(face(roomDef(chosen),chosen.form)?.name||'Card')+'</span>'+btn('manualRotate','Rotate')+btn('manualFlip','Flip')+btn('manualMove','Move to…')+btn('manualStats','Stats')+(chosen.zone==='field'?btn('manualAttack','Attack','primary'):''):'Select or drag a card')+(room.pendingAttack?.owner===me.id?btn('manualHit','Hit')+btn('manualGuard','Guarded'):'')+btn('nextPhase','Next phase','primary');
  }
  const reverse=me.side==='B';
- set('<section class="duel"><div class="arena '+'inspector-hover-mode'+'"><header class="arena-top"><a class="btn compact" href="#rooms">Lobby</a><span class="arena-room">'+(room.solo?'SOLO / '+me.side:'ROOM '+esc(room.code))+' · '+esc(room.mode.toUpperCase())+'</span><div class="phase-ticker"><small>TURN '+room.turn+'</small><strong>'+esc(phase.toUpperCase())+'</strong></div><div class="arena-tools">'+btn('zoomOut','−','compact')+ '<span class="zoom-label">'+Math.round(ui.zoom*100)+'%</span>'+btn('zoomIn','+','compact')+btn('zoomReset','Reset','compact')+btn('activity','Duel log','compact')+btn('full','Fullscreen','compact')+'<details class="arena-settings" '+(ui.settings?'open':'')+'><summary>Options</summary><div>'+audioControls()+btn('toggleLinks','Links on','compact')+'<a class="btn compact" href="/rulebook.html" target="_blank" rel="noopener">Rulebook</a>'+btn('battleGuide','Quick rules','compact')+btn('activity','Log','compact')+(room.solo&&!auto?btn('switchSeat','Switch seat','compact'):'')+(!room.solo?btn('copyRoom','Copy code','compact'):'')+(!auto?btn('manualTools','Tabletop tools','compact'):'')+btn('concede','Concede','compact')+'</div></details></div></header><div class="arena-layout">'+inspector()+'<div class="arena-stage">'+commanderArt(op,'enemy')+commanderArt(me,'own')+'<div class="arena-opponent">'+hand(op,true)+'</div><div class="ritual-profile enemy-profile">'+hud(op)+'</div><div class="arena-table '+(view==='perspective'?'angled':'flat')+'"><div class="arena-mat-shell board-shell">'+mat()+'</div></div><div class="arena-context">'+ritualControls()+'</div><div class="ritual-profile own-profile">'+hud(me)+'</div><div class="arena-bottom">'+hand(me)+'</div></div></div></div></section>');
+ set('<section class="duel"><div class="arena '+'inspector-hover-mode'+'"><header class="arena-top"><a class="btn compact" href="#rooms">Lobby</a><span class="arena-room">'+(room.solo?'SOLO / '+me.side:'ROOM '+esc(room.code))+' · '+esc(room.mode.toUpperCase())+'</span><div class="phase-ticker"><small>TURN '+room.turn+'</small><strong>'+esc(phase.toUpperCase())+'</strong></div><div class="arena-tools">'+btn('zoomOut','−','compact')+ '<span class="zoom-label">'+Math.round(ui.zoom*100)+'%</span>'+btn('zoomIn','+','compact')+btn('zoomReset','Reset','compact')+btn('activity','Duel log','compact')+btn('full','Fullscreen','compact')+'<details class="arena-settings" '+(ui.settings?'open':'')+'><summary>Options</summary><div>'+audioControls()+btn('toggleLinks','Links on','compact')+'<a class="btn compact" href="/rulebook.html" target="_blank" rel="noopener">Rulebook</a>'+btn('battleGuide','Quick rules','compact')+btn('activity','Log','compact')+(room.solo&&!auto?btn('switchSeat','Switch seat','compact'):'')+(!room.solo?btn('copyRoom','Copy code','compact'):'')+(!auto?btn('manualTools','Tabletop tools','compact'):'')+btn('concede','Concede','compact')+'</div></details></div></header><div class="arena-layout">'+inspector()+'<div class="arena-stage"><div class="arena-opponent">'+hand(op,true)+'</div><div class="ritual-profile enemy-profile">'+commanderArt(op,'enemy')+hud(op)+'</div><div class="arena-table '+(view==='perspective'?'angled':'flat')+'"><div class="arena-mat-shell board-shell">'+mat()+'</div></div><div class="arena-context">'+ritualControls()+'</div><div class="ritual-profile own-profile">'+commanderArt(me,'own')+hud(me)+'</div><div class="arena-bottom">'+hand(me)+'</div></div></div></div></section>');
  const send=a=>run(()=>action(a))();
  function chooseAttackTarget(target){let intent=ui.intent;if(!intent?.targets.includes(target))return;if(intent.supports.length){ui.intent={...intent,type:'support',target};redraw()}else{ui.intent=null;send(auto?{type:'attack',iid:intent.iid,target}:{type:'battleCue',kind:'declare',iid:intent.iid,target})}}
  function chooseSupport(id){let intent=ui.intent;if(!intent)return;ui.intent=null;send(auto?{type:'attack',iid:intent.iid,target:intent.target,support:id}:{type:'battleCue',kind:'declare',iid:intent.iid,target:intent.target,support:id})}

@@ -14,8 +14,8 @@ const requireFile = file => {
 };
 const pkg = JSON.parse(read('package.json'));
 const config = JSON.parse(read('wrangler.jsonc'));
-const version = pkg.version.split('.').slice(0, 2).join('.');
-if (!read('public/index.html').includes('HEXXAN / PLAYTEST ' + version)) {
+const version = pkg.version;
+if (!read('public/index.html').includes('HEXXAN / PLAYTEST ' + version + '</span>')) {
   throw new Error('Frontend version does not match package.json');
 }
 if (config.main !== 'src/worker.js' || config.assets?.directory !== './public') {
@@ -23,7 +23,7 @@ if (config.main !== 'src/worker.js' || config.assets?.directory !== './public') 
 }
 
 const required = [
-  'public/index.html','public/atelier.html','public/app.js',
+  'public/index.html','public/atelier.html','public/app.js','public/arena.js','public/card-type.js','public/ritual-overhaul.css',
   'public/battle.js','public/duel-fx.js','public/rules.js',
   'public/style.css','public/fonts.css','public/visual.css','public/combat.css',
   'public/assets/card-back.png','public/assets/playmat.webp',
