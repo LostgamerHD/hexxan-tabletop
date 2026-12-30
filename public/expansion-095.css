@@ -1,0 +1,10 @@
+/* 0.9.5 Commander rail placement; no duplicate portrait in HUD. */
+.arena-stage{position:relative}
+.arena .commander-rail-art{position:absolute;left:clamp(16px,2.4vw,46px);width:clamp(100px,10vw,190px);height:clamp(150px,22vh,270px);z-index:3;pointer-events:none;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible}
+.arena .commander-rail-art.enemy{top:clamp(62px,10vh,125px)}
+.arena .commander-rail-art.own{bottom:clamp(72px,12vh,140px)}
+.arena .commander-rail-art img{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:grayscale(1) contrast(1.16) drop-shadow(0 6px 12px #000);mask-image:linear-gradient(to top,#000 65%,transparent 100%)}
+.arena .arena-hud .commander-portrait{display:none!important}
+.arena .arena-inspector{z-index:90!important;display:none!important;position:absolute!important;left:10px!important;top:50px!important;max-height:70vh;pointer-events:none}
+.arena .arena-inspector.visible{display:block!important}
+@media(max-width:850px){.arena .commander-rail-art{width:75px;height:120px;left:8px}.arena .commander-rail-art.enemy{top:65px}.arena .commander-rail-art.own{bottom:90px}}
