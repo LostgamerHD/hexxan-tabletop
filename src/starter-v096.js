@@ -33,7 +33,7 @@ export const HEXXAN_096_CARDS=[
  spell('unravel','Unravel Formation',3,6,ab('Chain 3+ with a fork: return enemy Rank II or lower unit to hand.','move',{target:'enemy-field',maxRank:2,zone:'hand',minChain:3,chainShape:'fork'})),
  spell('silence','Sigil of Silence',2,15,blitz('BLITZ · Chain 3+ required: pay 3 additional mana to negate an unresolved effect. Once per duel.', 'negate',{target:'none',minChain:3,onceDuel:true},3)),
  spell('reflex','Reflexive Ward',1,16,blitz('BLITZ · If you control a linked pair, protect a linked ally with 1500 Power.','power',{target:'own-field',amount:1500,targetLinked:true})),
- soul('denial','Soul of Denial',1,17,blitz('BLITZ · Once per duel: pay 3 additional mana and fracture this Soul to negate a pending effect.','negate',{target:'none',onceDuel:true,fractureSelf:true},3)),
+ soul('denial','Soul of Denial',1,17,blitz('BLITZ · Chain 3+ · once per duel: pay 3 additional mana and fracture this Soul to negate a pending effect.','negate',{target:'none',minChain:3,onceDuel:true,fractureSelf:true},3)),
  soul('aegis','Soul of Aegis',1,18,blitz('BLITZ · Chain 3+: a linked ally gains 1500 Power during the response window.','power',{target:'own-field',amount:1500,minChain:3,targetLinked:true})),
  soul('vigor','Soul of Vigor',1,7,buff('Chain 3+: linked ally gains 1500 Power.',1500,'own-field',{minChain:3,targetLinked:true})),
  soul('sight','Soul of Foresight',1,8,ab('Chain 3+: draw one card.','draw',{amount:1,minChain:3})),
@@ -43,8 +43,16 @@ export const HEXXAN_096_CARDS=[
  soul('triad','Soul of the Triad',1,12,buff('Chain 3+ with a fork (one unit linked to two allies): linked unit gains 2000 Power.',2000,'own-field',{targetLinked:true,minChain:3,chainShape:'fork'})),
  soul('rupture','Soul of Severance',1,13,ab('Chain 3+: enemy Rank II or lower loses 1500 Power.','weaken',{target:'enemy-field',maxRank:2,amount:1500,minChain:3})),
  soul('ember','Soul of Embers',2,14,ab('Chain 3+: destroy enemy Rank I unit in a breach.','destroy',{target:'enemy-field',maxRank:1,breach:true,minChain:3})),
- c('revenge','Sealed Ritual',f('Demonic Revenge: Covenant','Ritual',2,0,0,sig(14),[],[ab('Sacrifice Rank II+ Vessel; destroy enemy Rank III or lower unit.','ritual',{target:'enemy-field',maxRank:3})]),{pattern:{FL:'Witness',FC:'Vessel',FR:'Witness'},vesselAffinity:'Demonic',vesselRank:2,witnessAffinity:'Demonic'})
+ c('revenge','Sealed Unit',f('Abyssal Covenant, the Unbound','Sealed Demon',3,4000,1500,art(4453),['←','→','↙'],[ab('Chain 3+: destroy an enemy Rank II or lower unit occupying a breach.','destroy',{target:'enemy-field',maxRank:2,breach:true,minChain:3},2)]),{pattern:{FL:'Witness',FC:'Vessel',FR:'Witness'},vesselAffinity:'Demonic',vesselRank:2,witnessAffinity:'Demonic'})
 ];
+// Distinct activated choices, rather than a single mandatory buff per unit.
+for(const [id,ability] of [
+ ['watcher',ab('Chain 3+: draw a card by reading the connected eyes.','draw',{amount:1,minChain:3},1)],
+ ['hexer',ab('Chain 3+ with a fork: weaken an enemy by 1000.','weaken',{target:'enemy-field',amount:1000,minChain:3,chainShape:'fork'},1)],
+ ['runner',buff('When linked, gain 1000 Power instead of retreating.',1000,'self',{sourceLinked:true})],
+ ['warden',ab('Chain 3+ with a fork: return a Rank II or lower enemy to hand.','move',{target:'enemy-field',zone:'hand',maxRank:2,minChain:3,chainShape:'fork'},2)],
+ ['knight',ab('Chain 3+: pull a Rank II or lower enemy from the field back to hand.','move',{target:'enemy-field',zone:'hand',maxRank:2,minChain:3},2)]
+])HEXXAN_096_CARDS.find(x=>x.id==='hx096-'+id).front.abilities.push(ability);
 const main=(entries)=>entries.map(([id,count])=>({id:'hx096-'+id,count}));
 const common=[['imp',4],['watcher',4],['runner',3],['familiar',3],['hexer',3],['serpent',3],['stalker',3],['wing',3],['sentinel',4],['revenant',2],['knight',2],['herald',2],['warden',2],['behemoth',2],['rekindle',2],['sever',2]]; // 44 cards
 const plans={
