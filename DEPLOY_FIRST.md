@@ -1,4 +1,4 @@
-# HEXXAN 0.11.0 — clean repository replacement
+# HEXXAN 0.11.1 — clean repository replacement
 
 This package uses the original Cloudflare Workers layout. No dist folder is needed.
 Do not upload this ZIP itself or flatten the directories. Preserve the existing
@@ -33,7 +33,7 @@ Cloudflare Worker named hexxan-tabletop, its Durable Objects and ADMIN_SETUP_KEY
 - Asset directory: ./public (already set in wrangler.jsonc)
 
 The deploy script runs release validation before invoking Wrangler. Look for
-HEXXAN 0.11.0 RELEASE VERIFIED and Wrangler reading /opt/buildhome/repo/public.
+HEXXAN 0.11.1 RELEASE VERIFIED and Wrangler reading /opt/buildhome/repo/public.
 The deployed commit must match the new commit in GitHub.
 
 Alternative: from the clone, after npm install and npm test, run
@@ -42,7 +42,7 @@ npm run deploy
 
 Only deploy from the account that owns the existing Worker. Do not create a new
 Worker, change the name or migration tag, delete bindings, or reset the secret.
-After deployment, refresh the site and check the footer for 0.11.0. Solo practice is
+After deployment, refresh the site and check the footer for 0.11.1. Solo practice is
 under Duel Rooms after signing in and saving a legal deck.
 
 The release checker and tests run locally without Wrangler or Cloudflare access.

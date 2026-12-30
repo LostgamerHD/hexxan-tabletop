@@ -45,3 +45,7 @@
 .admin-music{margin:15px 0}.music-settings,.music-upload{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end;margin:12px 0}.music-settings label,.music-upload label{margin:0}.music-settings input[type=range]{padding:4px;accent-color:#eee}.music-track{display:grid;grid-template-columns:minmax(130px,1fr) minmax(140px,1fr) minmax(185px,1.3fr);gap:12px;align-items:center;border-top:1px solid #444;padding:12px 0}.music-track audio{width:100%;height:34px}.music-track .track-enabled{display:flex;align-items:center;gap:6px}.track-enabled input{width:auto;margin:0}.replace-music{font-size:11px;border:1px solid #777;padding:5px;cursor:pointer;margin:0}.replace-music input{width:100%;max-width:160px;font-size:10px;padding:2px}
 @media(max-width:850px){.arena .blitz-choice{width:94%;bottom:105px;padding:8px;max-height:65vh}.arena .blitz-choice.targeting{width:90%}.arena .blitz-card{flex-basis:110px}.blitz-card .card-art{max-width:76px}.music-settings,.music-upload,.music-track{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.hx-energy-stream i:after{animation:none}}.hx-reduced .hx-energy-stream i:after{animation:none}
+
+/* Shared audio settings remain available in the portal. */
+#siteAudio{font-size:11px;padding:4px 11px;letter-spacing:.08em;text-transform:uppercase}
+#siteAudio[hidden]{display:none!important}

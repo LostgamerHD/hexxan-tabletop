@@ -1,6 +1,6 @@
-# HEXXAN — The Barrier, 0.11.0: Breach & Blitz
+# HEXXAN — The Barrier, 0.11.1: Ritual & Interface Audio
 
-**Current release:** [0.11.0 update notes](docs/UPDATE-0.11.0.md). For player rules, see [the in-game rulebook](public/rulebook.html). Earlier release notes below are historical.
+**Current release:** [0.11.1 update notes](docs/UPDATE-0.11.1.md). For player rules, see [the in-game rulebook](public/rulebook.html). Earlier release notes below are historical.
 
 **Updating from 0.8.1? Read [docs/UPDATE-0.8.2.md](docs/UPDATE-0.8.2.md).** Deploy both the frontend and Worker together.
 

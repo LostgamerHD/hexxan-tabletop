@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { SOUND_CUES } from '../public/sound-cues.js';
 import { STARTER_CARDS } from '../src/starter-v07.js';
 import { EXPANSION_09 } from '../src/seed.js';
 
@@ -33,6 +34,7 @@ const required = [
   'public/assets/music/normal-battle.mp3','public/assets/sfx/phase-slide.mp3','public/assets/sfx/breach-alarm.mp3','public/assets/sfx/sealed-roar.mp3','public/assets/sfx/incarnation-rise.mp3'
 ];
 for (const file of required) requireFile(file);
+for (const file of new Set(Object.values(SOUND_CUES).flatMap(c=>c.files))) requireFile('public/assets/sfx/'+file+'.mp3');
 if (!read('src/worker.js').includes('./starter-v07.js')) {
   throw new Error('Worker is missing Covenant starter integration');
 }

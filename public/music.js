@@ -3,7 +3,7 @@ const clamp=n=>Math.max(0,Math.min(1,Number(n)||0));
 export const volumePreference=(key,fallback)=>localStorage.getItem(key)===null?fallback:clamp(localStorage.getItem(key));
 let master=volumePreference('hx-master',volumePreference('hx-volume',.75)),music=volumePreference('hx-music',.18),muted=localStorage.getItem('hx-sound')==='off';
 let player=null,code=null,generation=0,tracks=[],index=0,mode='loop',waiting=false,defaultVolume=.18;
-function updateStatus(){let el=document.getElementById('musicStatus');if(el)el.textContent=waiting?'Click anywhere to enable music':tracks.length?tracks[index]?.name||'Battle music':'No enabled tracks'}
+function updateStatus(){let el=document.getElementById('musicStatus');if(el)el.textContent=!code?'Music plays in duels':waiting?'Click anywhere to enable music':tracks.length?tracks[index]?.name||'Battle music':'No enabled tracks'}
 function sync(){if(player){player.volume=muted?0:clamp(master*music);player.loop=mode==='loop'}updateStatus()}
 async function attempt(){if(!player||!code||!tracks.length||!player.src)return;try{await player.play();waiting=false}catch{waiting=true}updateStatus()}
 function choose(i){if(!tracks.length||!player)return;index=i;player.src=tracks[index].url;sync();attempt()}
