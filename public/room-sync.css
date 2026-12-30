@@ -1,0 +1,10 @@
+/* Network feedback stays visible without covering the cards or ritual controls. */
+.room-sync{display:inline-flex;align-items:center;gap:7px;min-width:0;color:#ddd;font:10px/1.2 HexBody,Arial,sans-serif;letter-spacing:.025em;white-space:nowrap;flex-shrink:0}
+.room-sync .sync-dot{width:7px;height:7px;border-radius:50%;background:#c9a86b;box-shadow:0 0 5px currentColor;flex:none}
+.room-sync[data-state="connected"] .sync-dot{background:#a6d0b1;color:#a6d0b1}
+.room-sync[data-state="offline"] .sync-dot,.room-sync[data-state="blocked"] .sync-dot{background:#d77e7e;color:#d77e7e}
+.room-sync[data-state="blocked"] .sync-copy{max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.room-sync .sync-reconnect{font-size:10px;padding:4px 7px}
+.sync-notice{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:110;width:min(650px,92vw);padding:10px 14px;border:1px solid #aa7777;background:#1f1313;color:#f1d8d8;box-shadow:0 8px 18px #000a;font-size:12px;text-align:center}
+.room-connecting .room-sync{display:flex;margin-top:18px;white-space:normal}.room-connecting .sync-notice{position:static;transform:none;width:auto;margin-bottom:16px}
+@media(max-width:900px){.arena-top .room-sync{order:10;max-width:100%;font-size:9px}.room-sync .sync-copy{max-width:190px;overflow:hidden;text-overflow:ellipsis}}

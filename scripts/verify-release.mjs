@@ -33,6 +33,7 @@ const required = [
   'public/music.js','public/admin-music.js','public/keywords.js','public/expansion-0110.css',
   'public/assets/music/normal-battle.mp3','public/assets/sfx/phase-slide.mp3','public/assets/sfx/breach-alarm.mp3','public/assets/sfx/sealed-roar.mp3','public/assets/sfx/incarnation-rise.mp3'
 ];
+for (const file of ['public/room-sync.js','public/room-sync.css']) requireFile(file);
 for (const file of required) requireFile(file);
 for (const file of new Set(Object.values(SOUND_CUES).flatMap(c=>c.files))) requireFile('public/assets/sfx/'+file+'.mp3');
 if (!read('src/worker.js').includes('./starter-v07.js')) {

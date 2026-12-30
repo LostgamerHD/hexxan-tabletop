@@ -4,16 +4,16 @@ import worker,{Hub,DuelRoom} from '../src/worker.js';
 import {SEED,starter} from '../src/seed.js';
 import {validateDeck,parseDeck,formatDeck} from '../public/rules.js';
 class Storage{
- constructor(){this.m=new Map()}
+ constructor(){this.m=new Map();this.tail=Promise.resolve()}
  async get(k){return this.m.has(k)?structuredClone(this.m.get(k)):undefined}
  async put(k,v){this.m.set(k,structuredClone(v))}
  async delete(k){return this.m.delete(k)}
  async list({prefix='',limit=Infinity}={}){return new Map([...this.m].filter(([k])=>k.startsWith(prefix)).slice(0,limit).map(([k,v])=>[k,structuredClone(v)]))}
- async transaction(fn){let backup=structuredClone(this.m);try{return await fn(this)}catch(e){this.m=backup;throw e}}
+ async transaction(fn){let previous=this.tail,release;this.tail=new Promise(r=>release=r);await previous;let backup=structuredClone(this.m);try{return await fn(this)}catch(e){this.m=backup;throw e}finally{release()}}
 }
 function namespace(Class,env){let instances=new Map();return {idFromName:x=>x,get:id=>{if(!instances.has(id)){let ctx={storage:new Storage(),blockConcurrencyWhile:fn=>fn()};instances.set(id,new Class(ctx,env))}return instances.get(id)}}}
 function setup(){let env={ADMIN_SETUP_KEY:'test-secret-long-key',ASSETS:{fetch:async()=>new Response('asset')}};env.HUB=namespace(Hub,env);env.ROOMS=namespace(DuelRoom,env);return env}
-function client(env){let cookie='';return {async request(path,method='GET',data){let res=await worker.fetch(new Request('https://hexxan.test'+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(method==='GET'?{}:{Origin:'https://hexxan.test','Content-Type':'application/json'})},body:method==='GET'?undefined:JSON.stringify(data||{})}),env);let s=res.headers.get('set-cookie');if(s)cookie=s.split(';')[0];let out;try{out=await res.json()}catch{out={}}return {status:res.status,...out}}}}
+function client(env){let cookie='';return {async request(path,method='GET',data,expected){let res=await worker.fetch(new Request('https://hexxan.test'+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(expected?{'X-Hexxan-Account':expected}:{}),...(method==='GET'?{}:{Origin:'https://hexxan.test','Content-Type':'application/json'})},body:method==='GET'?undefined:JSON.stringify(data||{})}),env);let s=res.headers.get('set-cookie');if(s)cookie=s.split(';')[0];let out;try{out=await res.json()}catch{out={}}return {status:res.status,...out}}}}
 test('starter is legal; text roundtrip and duplicate checks',()=>{let d=starter();assert.equal(validateDeck(d,SEED).ok,true);let text=formatDeck(d,SEED);assert.ok(text.includes('4x Dragon of Damnation'));let parsed=parseDeck(text,SEED);assert.deepEqual(parsed.deck.sections,d.sections);assert.deepEqual(parsed.errors,[]);d.sections.main[0].count=5;assert.equal(validateDeck(d,SEED).ok,false);assert.equal(parseDeck('1x Unknown',SEED).errors.length,1)});
 test('accounts, permissions, publication, room isolation and synchronized actions',async()=>{let env=setup(),admin=client(env),a=client(env),b=client(env),stranger=client(env);
  assert.equal((await admin.request('/api/register','POST',{username:'adminuser',password:'long-admin-password',setupKey:'test-secret-long-key'})).user.role,'admin');
@@ -227,4 +227,70 @@ test('0.11: persisted music admin controls, upload, permissions, and ranged play
  assert.equal((await post({action:'move',id:track.id,direction:'up'})).tracks[0].id,track.id);
  assert.equal((await post({action:'edit',id:track.id,name:'Disabled',enabled:false})).tracks[0].enabled,false);assert.equal((await get('/api/music',player)).tracks.length,1);assert.equal((await musicRequest(req(track.url),s,player)).status,404);
  result=await upload(admin,'&replace='+track.id);assert.equal(result.status,200);assert.equal((await result.json()).tracks[0].id,track.id);assert.equal((await post({action:'delete',id:track.id})).tracks.length,1);assert.equal((await s.list({prefix:'music:bytes:'})).size,0);
+});
+
+test('0.11.2: two independent online sessions continuously synchronize join, mulligan, turn changes and field state',async()=>{
+ const {createRoomSync}=await import('../public/room-sync.js');
+ const env=setup(),a=client(env),b=client(env),stranger=client(env);
+ const ua=(await a.request('/api/register','POST',{username:'online_host',password:'long-player-password'})).user;
+ const ub=(await b.request('/api/register','POST',{username:'online_guest',password:'long-player-password'})).user;
+ await stranger.request('/api/register','POST',{username:'online_stranger',password:'long-player-password'});
+ const da=(await a.request('/api/decks')).decks.find(d=>d.starterVersion===96),db=(await b.request('/api/decks')).decks.find(d=>d.starterVersion===96);
+ let created=await a.request('/api/rooms/create','POST',{deckId:da.id,mode:'automatic'},ua.id);assert.equal(created.status,200);const code=created.room.code;
+ const waitFor=async(fn,msg)=>{let end=Date.now()+2500;while(!fn()){if(Date.now()>end)assert.fail(msg);await new Promise(r=>setTimeout(r,10))}};
+ function peer(c,user,initial){
+  let peer={state:initial,status:null,reads:0,unchanged:0,failNext:false,busy:false};
+  peer.sync=createRoomSync({intervalMs:18,retryBaseMs:15,maxRetryMs:70,timeoutMs:500,getContext:()=>({code,seat:peer.state.controlledSeat,version:peer.state.version,currentVersion:peer.state.version,accountId:user.id,busy:peer.busy}),
+   request:async(ctx,signal)=>{peer.reads++;if(peer.failNext){peer.failNext=false;throw Object.assign(Error('simulated dropped request'),{status:503})}let r=await c.request('/api/rooms/state?code='+code+'&seat='+ctx.seat+'&since='+ctx.version,'GET',undefined,user.id);if(r.status!==200)throw Object.assign(Error(r.error),{status:r.status,data:r});if(r.unchanged)peer.unchanged++;return r},
+   apply:r=>{peer.state=r},onStatus:s=>{peer.status=s.kind}});
+  peer.action=async action=>{peer.busy=true;peer.sync.pause();try{let result=await c.request('/api/rooms/action','POST',{code,seat:peer.state.controlledSeat,version:peer.state.version,action},user.id);assert.equal(result.status,200,result.error);peer.state=result.room;return result}finally{peer.busy=false;peer.sync.resume()}};
+  return peer;
+ }
+ const host=peer(a,ua,created.room);let guest;
+ try{
+  host.sync.start();await waitFor(()=>host.status==='connected','waiting host must connect');assert.equal(host.state.players.length,1);await waitFor(()=>host.unchanged>0,'idle reads return unchanged payload');
+  host.failNext=true;await waitFor(()=>host.status==='retrying','transient read failure should retry');
+  let joined=await b.request('/api/rooms/join','POST',{code,deckId:db.id},ub.id);assert.equal(joined.status,200);guest=peer(b,ub,joined.room);guest.sync.start();
+  await waitFor(()=>host.state.players.length===2&&host.state.phase==='Mulligan','host must see guest join even after failed poll');
+  assert.equal(host.state.controlledSeat,'A');assert.equal(guest.state.controlledSeat,'B');
+  assert.ok(host.state.players.find(p=>p.id===ub.id).cards.every(c=>!['hand','deck','sealed'].includes(c.zone)));
+  assert.ok(guest.state.players.find(p=>p.id===ua.id).cards.every(c=>!['hand','deck','sealed'].includes(c.zone)));
+  assert.equal((await stranger.request('/api/rooms/state?code='+code+'&since='+host.state.version)).status,403);
+  // Both users may confirm at exactly the same board revision.
+  await Promise.all([host.action({type:'keepHand'}),guest.action({type:'keepHand'})]);await waitFor(()=>host.state.version===guest.state.version&&host.state.phase==='Recharge'&&guest.state.phase==='Recharge','both must see simultaneous mulligan complete');
+  let active=host.state.active===ua.id?host:guest,other=active===host?guest:host;
+  const self=()=>active.state.players.find(p=>p.side===active.state.controlledSeat);
+  const mana=self().cards.find(c=>c.zone==='hand');await active.action({type:'charge',iid:mana.iid});
+  await waitFor(()=>other.state.version===active.state.version,'charge must propagate');
+  assert.equal(other.state.players.find(p=>p.id===self().id).mana,self().mana);
+  await active.action({type:'phase'});await waitFor(()=>other.state.phase==='Main','Main must propagate');
+  const summon=Object.entries(active.state.legal.slots).find(([,v])=>v.type==='summon');
+  if(summon){let [iid,legal]=summon;await active.action({type:'summon',iid,slot:legal.slots[0]});
+   // The starter has no legal initial reactive counters with zero Mana, so resolution is immediate.
+   await waitFor(()=>other.state.version===active.state.version,'summon update must propagate');
+   assert.ok(other.state.players.find(p=>p.id===self().id).cards.some(c=>c.iid===iid&&c.zone==='field'));
+  }
+  await active.action({type:'phase'});await waitFor(()=>other.state.version===active.state.version,'turn transfer must propagate');
+  assert.equal(other.state.active,active.state.active);assert.equal(other.state.turn,active.state.turn);
+  let snapshot=await b.request('/api/rooms/state?code='+code+'&since='+guest.state.version,'GET',undefined,ub.id);
+  assert.equal(snapshot.unchanged,true);assert.equal(snapshot.room,undefined);
+  assert.equal((await b.request('/api/rooms/state?code='+code,'GET',undefined,ua.id)).code,'ACCOUNT_CHANGED');
+  let bad=await b.request('/api/rooms/action','POST',{code,version:guest.state.version,action:{type:'phase'}},ua.id);assert.equal(bad.status,409);assert.equal(bad.code,'ACCOUNT_CHANGED');
+ }finally{host.sync.stop();guest?.sync.stop()}
+});
+
+test('0.11.2: a second authenticated room client sees actual field placement and rotation using conditional state reads',async()=>{
+ const env=setup(),a=client(env),b=client(env);
+ const ua=(await a.request('/api/register','POST',{username:'online_field_a',password:'long-player-password'})).user;
+ const ub=(await b.request('/api/register','POST',{username:'online_field_b',password:'long-player-password'})).user;
+ const da=(await a.request('/api/decks')).decks.find(d=>d.starterVersion===96),db=(await b.request('/api/decks')).decks.find(d=>d.starterVersion===96);
+ let r=(await a.request('/api/rooms/create','POST',{deckId:da.id,mode:'manual'},ua.id)).room,code=r.code;
+ let joined=await b.request('/api/rooms/join','POST',{code,deckId:db.id},ub.id);assert.equal(joined.status,200);let guest=joined.room;
+ r=(await a.request('/api/rooms/state?code='+code+'&since='+r.version,'GET',undefined,ua.id)).room;assert.equal(r.players.length,2);
+ let card=r.players[0].cards.find(c=>c.zone==='hand');
+ let move=await a.request('/api/rooms/action','POST',{code,version:r.version,action:{type:'move',iid:card.iid,zone:'field',slot:'A-FL'}},ua.id);assert.equal(move.status,200);r=move.room;
+ let update=await b.request('/api/rooms/state?code='+code+'&since='+guest.version,'GET',undefined,ub.id);assert.equal(update.room.version,r.version);guest=update.room;assert.ok(guest.players[0].cards.some(c=>c.iid===card.iid&&c.slot==='A-FL'));
+ assert.equal((await b.request('/api/rooms/state?code='+code+'&since='+guest.version,'GET',undefined,ub.id)).unchanged,true);
+ let rotate=await a.request('/api/rooms/action','POST',{code,version:r.version,action:{type:'rotate',iid:card.iid}},ua.id);assert.equal(rotate.status,200);
+ update=await b.request('/api/rooms/state?code='+code+'&since='+guest.version,'GET',undefined,ub.id);assert.equal(update.room.players[0].cards.find(c=>c.iid===card.iid).rotation,90);
 });
