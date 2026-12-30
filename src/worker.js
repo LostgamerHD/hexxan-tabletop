@@ -170,17 +170,17 @@ function resolveStarter(s,p,c,d,f,a,request,options={}){
  if(cmd.affinity&&affinityOf(owner,x)!==cmd.affinity)throw Error('Incorrect affinity');
  if(cmd.breach&&!x.slot?.startsWith('X-'))throw Error('Target must occupy a breach');
  let pairs=linkedPairs([p],p.catalog);
- if(cmd.minChain){const neighbors=new Map();for(const link of pairs){if(!neighbors.has(link.a))neighbors.set(link.a,new Set());if(!neighbors.has(link.b))neighbors.set(link.b,new Set());neighbors.get(link.a).add(link.b);neighbors.get(link.b).add(link.a)}const seen=new Set();let qualifying=new Set();for(const start of neighbors.keys()){if(seen.has(start))continue;let stack=[start],group=[];seen.add(start);while(stack.length){let cur=stack.pop();group.push(cur);for(const next of neighbors.get(cur)||[]){if(!seen.has(next)){seen.add(next);stack.push(next)}}}if(group.length>=cmd.minChain)for(const id of group)qualifying.add(id)}if(!qualifying.size)throw Error('Requires Chain '+cmd.minChain+'+: three or more connected friendly units');if(cmd.target==='self'&&!qualifying.has(c.iid))throw Error('This unit must be in a Chain '+cmd.minChain+'+');if(cmd.target==='own-field'&&!qualifying.has(x?.iid))throw Error('Target must belong to a Chain '+cmd.minChain+'+')}
+ if(cmd.minChain||cmd.chainShape){const neighbors=new Map();for(const link of pairs){if(!neighbors.has(link.a))neighbors.set(link.a,new Set());if(!neighbors.has(link.b))neighbors.set(link.b,new Set());neighbors.get(link.a).add(link.b);neighbors.get(link.b).add(link.a)}const seen=new Set();let qualifying=new Set();for(const start of neighbors.keys()){if(seen.has(start))continue;let stack=[start],group=[];seen.add(start);while(stack.length){let cur=stack.pop();group.push(cur);for(const next of neighbors.get(cur)||[]){if(!seen.has(next)){seen.add(next);stack.push(next)}}}if(group.length>=cmd.minChain)for(const id of group)qualifying.add(id)}if(!qualifying.size)throw Error('Requires Chain '+(cmd.minChain||3)+'+: three or more connected friendly units');if(cmd.chainShape){let good=false;for(const id of qualifying){const degree=(neighbors.get(id)||new Set()).size;if(cmd.chainShape==='fork'&&degree>=2)good=true;if(cmd.chainShape==='line'&&degree===2&&[...neighbors.get(id)].some(n=>(neighbors.get(n)||new Set()).size===1))good=true}if(!good)throw Error('Requires a '+cmd.chainShape+' chain shape');}if(cmd.target==='self'&&!qualifying.has(c.iid))throw Error('This unit must be in a Chain '+cmd.minChain+'+');if(cmd.target==='own-field'&&!qualifying.has(x?.iid))throw Error('Target must belong to a Chain '+cmd.minChain+'+')}
  if(cmd.linked&&(!x||x===c||!pairs.some(l=>pairHas(l,c.iid)&&pairHas(l,x.iid))))throw Error('Target must be linked to this unit');
  if(cmd.sourceLinked&&!pairs.some(l=>pairHas(l,c.iid)))throw Error('This unit must be linked');
  if(cmd.targetLinked&&!pairs.some(l=>pairHas(l,x.iid)))throw Error('Target must be linked');
  let vessel;
  if(ritual){if(s.mode==='automatic'&&p.sealedTurn===s.turn&&!options.prepaid)throw Error('One Sealed play per turn');let positions=['FL','FC','FR'].map(z=>p.cards.find(k=>k.slot===p.side+'-'+z&&fieldUnit(p,k)&&(z!=='FC'||definition(p,k).family!=='Commander')&&affinityOf(p,k)==='Demonic'));vessel=positions[1];if(positions.some(k=>!k)||rankOf(p,vessel)<2)throw Error('Requires Demonic front row: Witness / Rank II+ Vessel / Witness')}
  if(!['draw','power','weaken','move','destroy','ritual','negate'].includes(cmd.op))throw Error('Unsupported starter effect');
- if(options.check)return cost;
+ if(cmd.onceDuel&&p.usedNegations?.includes(c.cid))throw Error('This negation is once per duel');if(options.check)return cost;
  if(!options.prepaid){if(s.mode==='automatic')spendMana(p,cost);else p.mana-=cost;}
  if(soul){p.soulUsed=true;c.rotation=90;}else if(!spell&&!ritual)c.effectTurns={...c.effectTurns,[c.form]:s.turn};
- if(cmd.op==='negate'){if(!options.reactive)throw Error('Negation requires a response window');let pending=options.pending;if(!pending||pending.cancelled)throw Error('No unresolved effect to negate');pending.cancelled=true;}
+ if(cmd.op==='negate'){if(!options.reactive)throw Error('Negation requires a response window');let pending=options.pending;if(!pending||pending.cancelled)throw Error('No unresolved effect to negate');pending.cancelled=true;if(cmd.onceDuel)p.usedNegations=[...(p.usedNegations||[]),c.cid];if(cmd.fractureSelf)moveCard(s,p,c,'lost');}
  if(cmd.op==='draw'){if(drawCards(p,cmd.amount||1)<(cmd.amount||1))s.winner=opponent.id}
  if(cmd.op==='power'||cmd.op==='weaken'){let previous=x.power;x.power=Math.max(0,Math.min(50000,x.power+(cmd.op==='power'?1:-1)*cmd.amount));x.cvPowerBonus=(x.cvPowerBonus||0)+x.power-previous}
  if(cmd.op==='move')moveCard(s,owner,x,cmd.zone);
@@ -237,11 +237,11 @@ function automaticLegal(s,p){
 function settleAttack(s,events){
  let a=s.pendingAttack,p=s.players.find(x=>x.id===a.owner),op=opponentOf(s,p),src=findCard(p,a.iid),target=findCard(op,a.target),sup=findCard(p,a.support);
  s.pendingAttack=null;if(!fieldUnit(p,src)||(a.target!=='soul'&&!fieldUnit(op,target))||(a.target==='soul'&&!suggestedTargets(src,p,op).includes('soul'))){s.log.push('Attack ended: target or attacker no longer valid.');return}
- let power=src.power+(fieldUnit(p,sup)?sup.power:0),def=(a.target==='soul'?SOUL_WARD[op.rank]:target.power)+a.guardPower,hit=power>def;
+ let power=src.power+(fieldUnit(p,sup)?sup.power:0),baseDef=(a.target==='soul'?SOUL_WARD[op.rank]:target.power),blocked=a.guardPower>=power,def=blocked?a.guardPower:baseDef,hit=!blocked&&power>baseDef;
  events.push({...a,kind:hit?'hit':'guard',amount:Math.max(0,power-def)});
  if(hit){if(a.target==='soul'){if(!op.cards.some(c=>c.zone==='soul'))s.winner=p.id;else fracture(op,Math.min(2,Math.max(1,src.critical)))}else if(target.form==='warlord'){moveCard(s,op,target,'commander');target.newly=false;fracture(op,1);events.push({kind:'defeat',owner:op.id,iid:target.iid,slot:a.targetSlot})}else moveCard(s,op,target,'grave')}
  if(sup&&fieldUnit(p,sup)&&sup.form!=='warlord'){moveCard(s,p,sup,'grave');events.push({kind:'linkSacrifice',owner:p.id,iid:sup.iid,slot:a.supportSlot})}
- s.log.push(p.name+': '+power+' vs '+def+' — '+(hit?'hit.':'guarded.'));
+ s.log.push(p.name+': attack '+power+' vs '+def+' — '+(blocked?'Guard met attack Power.':hit?'hit.':'defended by target Power.')+(a.guardPower&&!blocked?' Insufficient Guard '+a.guardPower+' did not reduce damage.':''));
 }
 function announce(s,p,a,events){
  // Reserve paid mana before priority, and apply the action after the last response.
@@ -255,7 +255,7 @@ function resolveQueued(s,item,events,reactive=false){
  try{
  if(item.type==='summon'){if(c.zone!=='hand'||!vacant(s,item.slot)||!(field(p).length?field(p).some(x=>adjacent(x.slot,item.slot)):['BL','BR'].includes(item.slot.split('-')[1])))throw Error('Summon destination unavailable');moveCard(s,p,c,'field',item.slot);c.rotation=0;c.newly=true;if(scriptChoices(s,p,'AUTO',c.iid).length)s.optionalAuto={owner:p.id,iid:c.iid}}
  else if(item.type==='incarnation'){if(c.zone!=='commander'||p.incarnated||!vacant(s,item.slot)||!linkedPairs([p],p.catalog).some(pair=>[pair.a,pair.b].every(i=>affinityOf(p,findCard(p,i))==='Demonic')))throw Error('Incarnation condition no longer valid');let d=definition(p,c);moveCard(s,p,c,'field',item.slot);c.form='warlord';c.power=d.warlord.power;c.guard=d.warlord.guard;c.critical=d.warlord.critical;c.rotation=0;c.newly=true;p.incarnated=true}
- else if(item.type==='ability'){let d=definition(p,c),f=scriptFace(p,c),ability=f.abilities[item.index];if(c.form!==item.form||c.zone!==item.zone)throw Error('Ability source no longer valid');if(item.cancelled){s.log.push('Effect was negated.');return}let msg=resolveStarter(s,p,c,d,f,ability,item,{prepaid:true,reactive,pending:item.counterTarget});s.log.push(msg)}
+ else if(item.type==='ability'){let d=definition(p,c),f=scriptFace(p,c),ability=f.abilities[item.index];if(c.form!==item.form||c.zone!==item.zone)throw Error('Ability source no longer valid');if(item.cancelled){s.log.push('Effect was negated by a paid counter.');return}let msg=resolveStarter(s,p,c,d,f,ability,item,{prepaid:true,reactive,pending:item.counterTarget});if(d.family==='Sealed Ritual')events.push({kind:'breach',owner:p.id,iid:c.iid,art:f.art,name:f.name});s.log.push(msg)}
  }catch(e){if(item.type==='ability'&&['Spell','Sealed Ritual'].includes(definition(p,c).family)&&['hand','sealed'].includes(c.zone))moveCard(s,p,c,'grave');s.log.push('Effect failed: '+e.message+' (cost remains paid).')}
 }
 function resolveResponse(s,events){
