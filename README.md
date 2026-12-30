@@ -1,6 +1,6 @@
-# HEXXAN — The Barrier, 0.10.5: Ritual Interface & Typography
+# HEXXAN — The Barrier, 0.11.0: Breach & Blitz
 
-**Current release:** [0.10.5 update notes](docs/UPDATE-0.10.5.md). For player rules, see [the in-game rulebook](public/rulebook.html). Earlier release notes below are historical.
+**Current release:** [0.11.0 update notes](docs/UPDATE-0.11.0.md). For player rules, see [the in-game rulebook](public/rulebook.html). Earlier release notes below are historical.
 
 **Updating from 0.8.1? Read [docs/UPDATE-0.8.2.md](docs/UPDATE-0.8.2.md).** Deploy both the frontend and Worker together.
 

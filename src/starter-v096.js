@@ -15,7 +15,7 @@ export const HEXXAN_096_CARDS=[
  unit('watcher','One-Eyed Watcher',1,1000,1000,4460,['↖','↗'],buff('Pay 1: a linked ally gains 1000 Power.',1000,'own-field',{linked:true},1)),
  unit('runner','Gutter Runner',1,1500,500,4459,['→'],ab('Pay 1: return this unit to hand.','move',{target:'self',zone:'hand'},1)),
  unit('familiar','Horned Familiar',1,1000,500,4455,['←','↗'],buff('If linked, gain 500 Power.',500,'self',{sourceLinked:true})),
- unit('hexer','Veiled Hexbinder',2,2000,500,4458,['↖','↗'],ab('Pay 1: draw one card.','draw',{amount:1},1)),
+ unit('hexer','Veiled Hexbinder',2,2000,500,4458,['↖','↗'],ab('Pay 1: draw 2 cards.','draw',{amount:2},1)),
  unit('serpent','Ivory Winged Serpent',2,2000,1000,4454,['←','→'],buff('If linked, gain 500 Power.',500,'self',{sourceLinked:true})),
  unit('stalker','Crescent Stalker',2,2500,500,4459,['←','→'],ab('Pay 1: enemy Rank I unit loses 500 Power.','weaken',{target:'enemy-field',maxRank:1,amount:500},1)),
  unit('wing','Nightwing Ravager',2,2000,500,4460,['↖','↗'],buff('A linked ally gains 500 Power.',500,'own-field',{linked:true})),
@@ -25,18 +25,18 @@ export const HEXXAN_096_CARDS=[
  unit('herald','Sable Blade Herald',3,3000,500,4462,['←','→','↙'],buff('If linked, gain 1000 Power.',1000,'self',{sourceLinked:true})),
  unit('warden','Chain Warden',3,3000,1000,4462,['←','→'],buff('Chain 3+: gain 1500 Power.',1500,'self',{minChain:3})),
  unit('behemoth','Pact Behemoth',4,4500,500,4453,['←','→'],ab('Pay 2: destroy an enemy Rank II or lower unit.','destroy',{target:'enemy-field',maxRank:2},2)),
- spell('rekindle','Rekindle the Pact',1,1,ab('Draw one card.','draw',{amount:1})),
+ spell('rekindle','Rekindle the Pact',1,1,ab('Pay 1 Mana: draw 2 cards.','draw',{amount:2})),
  spell('sever','Sever the Thread',2,2,ab('Return an enemy Rank II or lower unit to hand.','move',{target:'enemy-field',maxRank:2,zone:'hand'})),
  spell('convergence','Convergence Rite',2,3,buff('Chain 3+ in a line: a linked ally gains 1500 Power.',1500,'own-field',{targetLinked:true,minChain:3,chainShape:'line'})),
  spell('interference','Interference Sigil',2,4,ab('Enemy Rank II or lower unit loses 1000 Power.','weaken',{target:'enemy-field',maxRank:2,amount:1000})),
- spell('pactdraw','Pact of Witnesses',1,5,ab('Draw one card.','draw',{amount:1})),
+ spell('pactdraw','Pact of Witnesses',1,5,ab('Pay 1 Mana: draw 2 cards.','draw',{amount:2})),
  spell('unravel','Unravel Formation',3,6,ab('Chain 3+ with a fork: return enemy Rank II or lower unit to hand.','move',{target:'enemy-field',maxRank:2,zone:'hand',minChain:3,chainShape:'fork'})),
  spell('silence','Sigil of Silence',2,15,blitz('BLITZ · Chain 3+ required: pay 3 additional mana to negate an unresolved effect. Once per duel.', 'negate',{target:'none',minChain:3,onceDuel:true},3)),
  spell('reflex','Reflexive Ward',1,16,blitz('BLITZ · If you control a linked pair, protect a linked ally with 1500 Power.','power',{target:'own-field',amount:1500,targetLinked:true})),
  soul('denial','Soul of Denial',1,17,blitz('BLITZ · Chain 3+ · once per duel: pay 3 additional mana and fracture this Soul to negate a pending effect.','negate',{target:'none',minChain:3,onceDuel:true,fractureSelf:true},3)),
  soul('aegis','Soul of Aegis',1,18,blitz('BLITZ · Chain 3+: a linked ally gains 1500 Power during the response window.','power',{target:'own-field',amount:1500,minChain:3,targetLinked:true})),
  soul('vigor','Soul of Vigor',1,7,buff('Chain 3+: linked ally gains 1500 Power.',1500,'own-field',{minChain:3,targetLinked:true})),
- soul('sight','Soul of Foresight',1,8,ab('Chain 3+: draw one card.','draw',{amount:1,minChain:3})),
+ soul('sight','Soul of Foresight',1,8,ab('Chain 3+ · Pay 1 Mana: draw 2 cards.','draw',{amount:2,minChain:3})),
  soul('retreat','Soul of Escape',0,9,ab('Return a friendly linked unit to hand; disrupt a chain to save it.','move',{target:'own-field',zone:'hand',targetLinked:true})),
  soul('curse','Soul of Ruin',1,10,ab('Chain 3+: enemy unit loses 1500 Power.','weaken',{target:'enemy-field',amount:1500,minChain:3})),
  soul('kinship','Soul of Kinship',0,11,buff('Chain 3+: a friendly linked unit gains 1000 Power.',1000,'own-field',{targetLinked:true,minChain:3})),
@@ -47,13 +47,15 @@ export const HEXXAN_096_CARDS=[
 ];
 // Distinct activated choices, rather than a single mandatory buff per unit.
 for(const [id,ability] of [
- ['watcher',ab('Chain 3+: draw a card by reading the connected eyes.','draw',{amount:1,minChain:3},1)],
+ ['watcher',ab('Chain 3+ · Pay 1 Mana: draw 2 cards.','draw',{amount:2,minChain:3},1)],
  ['hexer',ab('Chain 3+ with a fork: weaken an enemy by 1000.','weaken',{target:'enemy-field',amount:1000,minChain:3,chainShape:'fork'},1)],
  ['runner',buff('When linked, gain 1000 Power instead of retreating.',1000,'self',{sourceLinked:true})],
  ['warden',ab('Chain 3+ with a fork: return a Rank II or lower enemy to hand.','move',{target:'enemy-field',zone:'hand',maxRank:2,minChain:3,chainShape:'fork'},2)],
  ['knight',ab('Chain 3+: pull a Rank II or lower enemy from the field back to hand.','move',{target:'enemy-field',zone:'hand',maxRank:2,minChain:3},2)]
 ])HEXXAN_096_CARDS.find(x=>x.id==='hx096-'+id).front.abilities.push(ability);
 const main=(entries)=>entries.map(([id,count])=>({id:'hx096-'+id,count}));
+HEXXAN_096_CARDS.find(x=>x.id==='hx096-revenge').front.keywordIds=['haste'];
+HEXXAN_096_CARDS.find(x=>x.id==='hx096-revenge').keywords=[{id:'haste',name:'HASTE',description:'May attack on the turn it is summoned.',weight:0}];
 const common=[['imp',4],['watcher',4],['runner',3],['familiar',3],['hexer',3],['serpent',3],['stalker',3],['wing',3],['sentinel',4],['revenant',2],['knight',2],['herald',2],['warden',2],['behemoth',2],['rekindle',2],['sever',2]]; // 44 cards
 const plans={
  weave:{name:'Covenant — Weave & Convergence',description:'Build connected groups of three units, then cash in Chain-powered Soul Spells.',changes:[['convergence',2],['pactdraw',1],['unravel',1],['reflex',2]],souls:['vigor','sight','retreat','aegis','kinship','triad']},

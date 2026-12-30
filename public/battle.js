@@ -17,8 +17,16 @@ export function suggestedTargets(attacker,own,other){
  const ey=own.side==='A'?-1:1;
  const breach=at(x,0),front=at(x,ey);
  if(y!==0){if(breach)return [breach.iid];if(front)return [front.iid];}
- else if(front)return [front.iid];
+ else if(front)return [front.iid,'soul'];
  const back=enemy.filter(c=>{const pos=LOCATIONS[c.slot];return pos&&pos[1]===ey*2&&Math.abs(pos[0]-x)<=.5});
  return [...back.map(c=>c.iid),'soul'];
 }
 export const SOUL_WARD={1:0,2:0,3:0,4:0};
+
+export const LINK_PORTS=['↖','↑','↗','←','→','↙','↓','↘'];
+export function portDestinations(card,ownerSide,printedPorts){
+ if(!card?.slot||!LOCATIONS[card.slot])return [];
+ return LINK_PORTS.filter(port=>printedPorts?.includes(port)).map(port=>({
+  port,slot:Object.keys(LOCATIONS).find(to=>direction(card.slot,to,ownerSide)===port)||null
+ }));
+}

@@ -28,7 +28,9 @@ const required = [
   'public/style.css','public/fonts.css','public/visual.css','public/combat.css',
   'public/assets/card-back.png','public/assets/playmat.webp',
   'public/assets/frame.webp','public/assets/familiar.webp','public/assets/ritual.webp',
-  'src/worker.js','src/seed.js','src/starter-v07.js'
+  'src/worker.js','src/seed.js','src/starter-v07.js','src/music.js','src/card-update.js',
+  'public/music.js','public/admin-music.js','public/keywords.js','public/expansion-0110.css',
+  'public/assets/music/normal-battle.mp3','public/assets/sfx/phase-slide.mp3','public/assets/sfx/breach-alarm.mp3','public/assets/sfx/sealed-roar.mp3','public/assets/sfx/incarnation-rise.mp3'
 ];
 for (const file of required) requireFile(file);
 if (!read('src/worker.js').includes('./starter-v07.js')) {

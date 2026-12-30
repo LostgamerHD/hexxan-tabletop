@@ -162,3 +162,69 @@ test('automatic solo: opening Souls, mulligan, recharge, turn switching and comb
  assert.equal(r.players.find(p=>p.side==='B').cards.find(c=>c.iid===next).zone,'lost');assert.equal(r.players.find(p=>p.side==='B').cards.filter(c=>c.zone==='soul').length,5);
  assert.ok(r.events.some(e=>e.kind==='fracture'));await view('B');await act({type:'move',iid:next,zone:'soul'},false);
 });
+
+test('0.11: breach assault bypasses front row, sacrifices hand Guards, and generates spend-first Mana',async()=>{
+ const env=setup(),a=client(env);await a.request('/api/register','POST',{username:'breach_tester',password:'long-player-password'});
+ const d=(await a.request('/api/decks')).decks.find(d=>d.starterVersion===96);
+ let result=await a.request('/api/rooms/solo','POST',{deckId:d.id,mode:'automatic'});assert.equal(result.status,200,result.error);
+ let r=result.room,code=r.code,seat='A';const store=env.ROOMS.get(code).s;
+ async function view(s){seat=s;r=(await a.request('/api/rooms/state?code='+code+'&seat='+s)).room}
+ async function act(action,ok=true){let x=await a.request('/api/rooms/action','POST',{code,seat,version:r.version,action});assert.equal(x.status,ok?200:400,x.error);if(ok)r=x.room;return x}
+ async function drain(){for(let n=0;r.response&&n<20;n++){await view(r.decisionSeat);await act({type:'pass'})}assert.equal(r.response,null)}
+ const state=await store.get('state'),pa=state.players[0],pb=state.players[1];
+ function card(p,cid,zone,slot){let c=p.cards.find(c=>c.cid==='hx096-'+cid&&c.zone!=='field'&&c.zone!=='mana');Object.assign(c,{zone,slot:slot||null,faceDown:false,rotation:0,newly:false});return c}
+ let attacker=card(pa,'imp','field','X-C'),other=card(pa,'watcher','field','X-L'),front=card(pb,'sentinel','field','B-FC'),fielder=card(pb,'imp','field','B-FL'),handGuard=card(pb,'watcher','hand');
+ attacker.power=9000;pa.mana=pb.mana=0;pa.ownTurns=pb.ownTurns=2;pa.mulligan=pb.mulligan=true;state.phase='Battle';state.active=pa.id;state.pendingAttack=null;state.response=null;state.optionalAuto=null;await store.put('state',state);
+ await view('A');assert.ok(r.legal.attacks[attacker.iid].targets.includes('soul'));await act({type:'attack',iid:attacker.iid,target:'soul'});await view('B');
+ assert.equal(r.legal.handOnly,true);assert.ok(r.legal.guard.includes(handGuard.iid));assert.ok(!r.legal.guard.includes(fielder.iid));await act({type:'guard',ids:[fielder.iid]},false);await act({type:'guard',ids:[handGuard.iid]});await drain();
+ let b=r.players.find(p=>p.side==='B');assert.equal(b.cards.find(c=>c.iid===handGuard.iid).zone,'grave');assert.equal(b.cards.find(c=>c.iid===front.iid).zone,'field');assert.equal(b.cards.filter(c=>c.zone==='lost').length,1);
+ let s=await store.get('state');s.active=pb.id;s.phase='Battle';s.response=null;s.pendingAttack=null;let p=s.players[0],core=card(p,'runner','mana');p.rank=2;await store.put('state',s);await view('B');await act({type:'phase'});await view('A');
+ let owner=()=>r.players.find(p=>p.side==='A');assert.equal(owner().breachMana,2);assert.equal(owner().mana,3);await act({type:'draw'});await act({type:'promote'});assert.equal(owner().breachMana,1);assert.equal(owner().mana,2);assert.equal(owner().cards.find(c=>c.iid===core.iid).rotation,0);
+});
+
+test('0.11: normal guarding sacrifices both field and hand support even on a failed block',async()=>{
+ const env=setup(),a=client(env);await a.request('/api/register','POST',{username:'guard_tester',password:'long-player-password'});
+ const deck=(await a.request('/api/decks')).decks.find(d=>d.starterVersion===96);let r=(await a.request('/api/rooms/solo','POST',{deckId:deck.id,mode:'automatic'})).room,code=r.code,seat='A';
+ const store=env.ROOMS.get(code).s,s=await store.get('state'),[pa,pb]=s.players;
+ function locate(p,cid,zone,slot,power){let c=p.cards.find(c=>c.cid==='hx096-'+cid);Object.assign(c,{zone,slot:slot||null,rotation:0,faceDown:false,newly:false});if(power)c.power=power;return c}
+ let attacker=locate(pa,'imp','field','A-FC',9000),defender=locate(pb,'imp','field','B-FC'),guard=locate(pb,'watcher','field','B-FL'),hand=locate(pb,'sentinel','hand');s.phase='Battle';s.active=pa.id;pa.mana=pb.mana=0;await store.put('state',s);
+ async function view(v){seat=v;r=(await a.request('/api/rooms/state?code='+code+'&seat='+v)).room}
+ async function act(action){let q=await a.request('/api/rooms/action','POST',{code,seat,version:r.version,action});assert.equal(q.status,200,q.error);r=q.room}
+ await view('A');await act({type:'attack',iid:attacker.iid,target:defender.iid});await view('B');assert.ok(r.legal.guard.includes(guard.iid));assert.ok(r.legal.guard.includes(hand.iid));assert.ok(!r.legal.guard.includes(defender.iid));await act({type:'guard',ids:[guard.iid,hand.iid]});
+ while(r.response){await view(r.decisionSeat);await act({type:'pass'})}
+ let b=r.players.find(p=>p.side==='B');for(let c of [guard,hand,defender])assert.equal(b.cards.find(x=>x.iid===c.iid).zone,'grave');assert.ok(r.events.filter(e=>e.kind==='guardSacrifice').length>=2);
+});
+
+test('0.11: paid two-card draw, Sealed summon HASTE and Sealed field ability',async()=>{
+ const env=setup(),a=client(env);await a.request('/api/register','POST',{username:'sealed_tester',password:'long-player-password'});
+ const deck=(await a.request('/api/decks')).decks.find(d=>d.starterVersion===96);let r=(await a.request('/api/rooms/solo','POST',{deckId:deck.id,mode:'automatic'})).room,code=r.code,seat='A';
+ const store=env.ROOMS.get(code).s,s=await store.get('state'),[pa,pb]=s.players;
+ function loc(p,id,zone,slot){let c=p.cards.find(c=>c.cid==='hx096-'+id&&c.zone!=='mana');Object.assign(c,{zone,slot:slot||null,faceDown:zone==='sealed',rotation:0,newly:false});return c}
+ let draw=loc(pa,'rekindle','hand'),core=loc(pa,'runner','mana');pa.rank=3;pa.mana=1;pa.ownTurns=2;pb.mana=0;s.phase='Main';s.active=pa.id;await store.put('state',s);
+ async function view(v){seat=v;r=(await a.request('/api/rooms/state?code='+code+'&seat='+v)).room}
+ async function act(action){let q=await a.request('/api/rooms/action','POST',{code,seat,version:r.version,action});assert.equal(q.status,200,q.error);r=q.room}
+ async function drain(){while(r.response){await view(r.decisionSeat);await act({type:'pass'})}await view('A')}
+ let own=()=>r.players.find(p=>p.side==='A');await view('A');let h=own().handCount;let choice=r.legal.abilities.find(x=>x.iid===draw.iid);assert.equal(choice.cost,1);await act({type:'ability',iid:draw.iid,index:choice.index,target:choice.target});await drain();assert.equal(own().handCount,h+1);assert.equal(own().mana,0);
+ let t=await store.get('state'),p=t.players[0],op=t.players[1];loc(p,'imp','field','A-FL');loc(p,'sentinel','field','A-FC');loc(p,'serpent','field','A-FR');let sealed=p.cards.find(c=>c.cid==='hx096-revenge');let enemy=loc(op,'imp','field','X-C');p.mana=5;p.breachMana=5;await store.put('state',t);await view('A');
+ choice=r.legal.abilities.find(x=>x.iid===sealed.iid);assert.equal(choice.cost,3);await act({type:'ability',iid:sealed.iid,index:choice.index,target:choice.target});await drain();
+ assert.equal(own().cards.find(c=>c.iid===sealed.iid).zone,'field');assert.ok(own().cards.find(c=>c.iid===sealed.iid).newly);assert.ok(r.events.some(e=>e.kind==='breach'));
+ choice=r.legal.abilities.find(x=>x.iid===sealed.iid&&x.target===enemy.iid);assert.ok(choice,'Sealed Unit ACT must work after summoning');assert.equal(choice.cost,2);await act({type:'ability',iid:sealed.iid,index:choice.index,target:enemy.iid});await drain();assert.equal(r.players.find(p=>p.side==='B').cards.find(c=>c.iid===enemy.iid).zone,'grave');assert.equal(own().cards.find(c=>c.iid===sealed.iid).zone,'field');
+ await act({type:'phase'});assert.equal(r.phase,'Battle');assert.ok(r.legal.attacks[sealed.iid]?.targets.includes('soul'));
+});
+
+test('0.11: persisted music admin controls, upload, permissions, and ranged playback',async()=>{
+ const {musicRequest}=await import('../src/music.js');const s=new Storage(),admin={role:'admin'},player={role:'player'};
+ const req=(url,method='GET',data,headers={})=>new Request('https://hexxan.test'+url,{method,headers,body:data});
+ const get=async(url,user)=>{let r=await musicRequest(req(url),s,user);return {status:r.status,...await r.json()}};
+ const post=async(d,user=admin)=>{let r=await musicRequest(req('/api/admin/music','POST',JSON.stringify(d),{'Content-Type':'application/json'}),s,user);return {status:r.status,...await r.json()}};
+ assert.equal((await get('/api/music',null)).status,401);assert.equal((await get('/api/admin/music',player)).status,403);
+ assert.equal((await get('/api/music',player)).tracks.length,1);
+ let bytes=new Uint8Array(200000);bytes.set([73,68,51,3]);for(let i=4;i<bytes.length;i++)bytes[i]=i%256;
+ const upload=(user,replace='')=>musicRequest(req('/api/admin/music/upload?name=Test'+replace,'POST',bytes,{'Content-Type':'audio/mpeg'}),s,user);
+ assert.equal((await upload(player)).status,403);let result=await upload(admin);assert.equal(result.status,200);let list=await result.json(),track=list.tracks[1];
+ let range=await musicRequest(req(track.url,'GET',undefined,{Range:'bytes=95998-96005'}),s,player);assert.equal(range.status,206);assert.equal(range.headers.get('Content-Range'),'bytes 95998-96005/200000');assert.deepEqual(new Uint8Array(await range.arrayBuffer()),bytes.slice(95998,96006));
+ assert.equal((await post({action:'settings',mode:'shuffle',volume:.12})).mode,'shuffle');assert.equal((await get('/api/music',player)).volume,.12);
+ assert.equal((await post({action:'move',id:track.id,direction:'up'})).tracks[0].id,track.id);
+ assert.equal((await post({action:'edit',id:track.id,name:'Disabled',enabled:false})).tracks[0].enabled,false);assert.equal((await get('/api/music',player)).tracks.length,1);assert.equal((await musicRequest(req(track.url),s,player)).status,404);
+ result=await upload(admin,'&replace='+track.id);assert.equal(result.status,200);assert.equal((await result.json()).tracks[0].id,track.id);assert.equal((await post({action:'delete',id:track.id})).tracks.length,1);assert.equal((await s.list({prefix:'music:bytes:'})).size,0);
+});

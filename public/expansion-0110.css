@@ -1,0 +1,47 @@
+/* HEXXAN 0.11.0: directional energy, reactive choices, and audio controls. */
+#hxHoverLinks{position:fixed;inset:0;pointer-events:none;z-index:65;overflow:hidden}
+.hx-energy-stream{position:absolute;height:4px;transform-origin:0 50%;background:linear-gradient(90deg,transparent 0%,#cad6e57a 14%,#dceaffc9 86%,#fff 100%);box-shadow:0 0 7px #cbd9ffb0;opacity:.86;border-radius:4px;color:#e3efff}
+.hx-energy-stream.enemy{background:linear-gradient(90deg,transparent,#f34f5588 25%,#ffb4b8 100%);box-shadow:0 0 8px #f83737b0;color:#ff8b8b}
+.hx-energy-stream.connected{height:5px;opacity:1;box-shadow:0 0 12px currentColor}
+.hx-energy-stream i{position:absolute;inset:-3px 0;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 15% 92%,transparent)}
+.hx-energy-stream i:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0px,transparent 12px,currentColor 15px,transparent 27px);filter:blur(.6px);animation:hx-energy-flow .55s linear infinite}
+.hx-energy-stream b{position:absolute;right:-2px;top:50%;width:11px;height:11px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:translateY(-50%) rotate(45deg);filter:drop-shadow(0 0 3px currentColor)}
+@keyframes hx-energy-flow{from{transform:translateX(-27px)}to{transform:translateX(0)}}
+.arena-inspector .hx-port-frame{position:relative;margin:12px auto!important;width:calc(100% - 24px);max-width:210px;overflow:visible}
+.hx-port-frame .hx-port{position:absolute;color:#eee;font:bold 17px/1 HexBody,Arial,sans-serif;filter:drop-shadow(0 0 4px #fff8);z-index:10;pointer-events:none;text-shadow:0 1px 3px black}
+.hx-port-n{left:50%;top:-14px;transform:translateX(-50%)}
+.hx-port-ne{right:-12px;top:-9px}
+.hx-port-e{right:-14px;top:48%}
+.hx-port-se{right:-12px;bottom:-10px}
+.hx-port-s{bottom:-14px;left:50%;transform:translateX(-50%)}
+.hx-port-sw{left:-12px;bottom:-10px}
+.hx-port-w{left:-14px;top:48%}
+.hx-port-nw{left:-12px;top:-9px}
+.haste-inspect{margin:8px 0;font:11px HexBody,sans-serif;color:#ccc}.haste-inspect b{font:700 12px HexNumber,sans-serif;color:white;border:1px solid #aaa;padding:1px 4px}
+.card-effect .printed-haste{display:inline-block;margin-bottom:.16em}.printed-haste b{background:#eee;color:#111}
+.arena .enemy-unit .piece-face{box-shadow:0 0 7px #f04747,0 0 15px #e62b2b55!important}
+.arena .arena-table.angled .slot .enemy-unit .sprite{filter:grayscale(1) contrast(1.12) drop-shadow(0 0 4px #ff5b5b) drop-shadow(0 0 11px #b51a1acc) drop-shadow(0 11px 9px #000)!important}
+.arena .arena-table.angled .slot .enemy-unit:has(.sprite):before{background:radial-gradient(ellipse at 50% 62%,#fe404080 0%,#d22a2a3b 24%,transparent 68%)!important}
+.breach-bonus{font:700 9px/1.1 HexNumber,sans-serif;display:block;color:#e6e6e6;white-space:nowrap;letter-spacing:0}
+.arena .mana-title{flex-wrap:wrap}
+.arena .blitz-choice{position:absolute;bottom:clamp(115px,18vh,178px);left:50%;transform:translateX(-50%);width:min(72%,780px);z-index:45;background:linear-gradient(145deg,#191a1cf7,#070809f8);border:1px solid #b5b5b5;box-shadow:0 0 0 4px #09090983,0 12px 30px #000c;isolation:isolate;padding:12px 15px;border-radius:2px;pointer-events:auto}
+.arena .blitz-choice:before{content:'';position:absolute;inset:4px;border:1px solid #92929244;pointer-events:none;z-index:-1}
+.blitz-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 10px;border-bottom:1px solid #555}
+.blitz-head div{flex:1;display:grid;gap:3px}
+.blitz-head strong{font:700 24px/1 HexTitle,Georgia,serif;letter-spacing:.18em}
+.blitz-head small{font:11px HexBody,sans-serif;color:#c5c5c5}
+.arena .blitz-pass{border:1px double #eee;border-radius:50%;width:55px;aspect-ratio:1;background:radial-gradient(circle,#343434,#111 58%,#aaa3 61%,#141414 64%);color:white;font:700 15px HexNumber,sans-serif;text-transform:uppercase;box-shadow:0 0 10px #fff3}
+.arena .blitz-pass:hover{background:#333;box-shadow:0 0 13px #fff8}
+.blitz-choices{display:flex;gap:12px;padding:12px 1px 2px;overflow-x:auto;overscroll-behavior:contain}
+.arena .blitz-card{flex:0 0 clamp(118px,12vw,165px);display:flex;flex-direction:column;gap:6px;padding:6px!important;background:#101010;text-align:left;border:1px solid #717171;border-radius:2px;max-height:42vh;overflow-y:auto;scrollbar-width:thin}
+.blitz-card:hover,.blitz-card:focus-visible{border-color:white;box-shadow:0 0 9px #fff8;background:#232323}
+.blitz-card .card-art{width:100%;max-width:110px;margin-inline:auto;flex-shrink:0}
+.blitz-card>span{display:grid;gap:3px;width:100%;font:11px/1.3 HexBody,sans-serif;overflow-wrap:anywhere}
+.blitz-card small{font:700 10px HexNumber,sans-serif;letter-spacing:.08em}
+.blitz-card b{font:700 13px/1.15 HexTitle,Georgia,serif}.blitz-card .blitz-text{color:#c6c6c6;font-size:10px}
+.arena .blitz-choice.targeting{top:12px;bottom:auto;width:min(64%,600px);padding:8px 12px}
+.blitz-choice.targeting .blitz-head{padding-bottom:0;border-bottom:0}
+.fx-controls{display:grid;gap:7px}.fx-controls label{display:grid;grid-template-columns:95px minmax(0,1fr);align-items:center;gap:4px;margin:0}.fx-controls input[type=range]{width:100%;padding:0;height:20px;accent-color:#e4e4e4}
+.admin-music{margin:15px 0}.music-settings,.music-upload{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end;margin:12px 0}.music-settings label,.music-upload label{margin:0}.music-settings input[type=range]{padding:4px;accent-color:#eee}.music-track{display:grid;grid-template-columns:minmax(130px,1fr) minmax(140px,1fr) minmax(185px,1.3fr);gap:12px;align-items:center;border-top:1px solid #444;padding:12px 0}.music-track audio{width:100%;height:34px}.music-track .track-enabled{display:flex;align-items:center;gap:6px}.track-enabled input{width:auto;margin:0}.replace-music{font-size:11px;border:1px solid #777;padding:5px;cursor:pointer;margin:0}.replace-music input{width:100%;max-width:160px;font-size:10px;padding:2px}
+@media(max-width:850px){.arena .blitz-choice{width:94%;bottom:105px;padding:8px;max-height:65vh}.arena .blitz-choice.targeting{width:90%}.arena .blitz-card{flex-basis:110px}.blitz-card .card-art{max-width:76px}.music-settings,.music-upload,.music-track{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.hx-energy-stream i:after{animation:none}}.hx-reduced .hx-energy-stream i:after{animation:none}
