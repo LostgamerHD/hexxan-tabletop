@@ -138,3 +138,51 @@ body:has(#app .arena)>main{flex:1;min-height:0;overflow:hidden}
  .arena .arena-table{--card-width:min(64px,calc((100cqh - 48px)/7.5),13cqw)}
  .arena .piece .floatstats{font-size:8px}
 }
+
+/* 0.8.2 — one coordinate space for the actual printed mat and all interactions. */
+.arena .arena-table{display:block;padding:0;gap:0;perspective:1500px;background:radial-gradient(ellipse,#222 0%,#090909 72%);box-shadow:none}
+.arena-table:before{display:none}
+.arena .arena-mat-shell.board-shell{position:absolute;inset:0;display:block;width:100%;height:100%;min-height:0;max-height:none;padding:0;margin:0;border:0;background:none;box-shadow:none;overflow:visible}
+.arena-mat{position:absolute;left:50%;top:50%;width:min(100%,108cqh);height:min(100%,118.5185cqw);transform:translate(-50%,-50%);transform-origin:center;background:linear-gradient(#0002,#0001),url('/assets/playmat.webp') center/100% 100% no-repeat;box-shadow:0 0 25px #000;isolation:isolate}
+.arena-table.angled .arena-mat{transform:translate(-50%,-50%) perspective(1400px) rotateX(8deg) scale(.96)}
+.mat-placement{position:absolute;display:grid;place-items:stretch;min-height:0;min-width:0}
+.arena .mat-placement>.slot{position:relative;width:100%;height:100%;min-height:0;max-height:none;min-width:0;aspect-ratio:auto;background:#0002;border:1px solid #aaa2;box-shadow:none}
+.arena .mat-placement>.slot .slot-label{opacity:0}
+.arena .mat-placement>.slot.legal-slot{border:2px solid #fff;background:#ffffff20;box-shadow:inset 0 0 12px #fff5,0 0 9px #fff8}
+.arena .mat-placement>.slot .piece{position:absolute;inset:auto;top:0;left:50%;transform:translateX(-50%);width:auto;height:100%;aspect-ratio:2/3;max-width:100%;margin:0}
+.arena .mat-placement .piece-face{height:100%;max-height:100%;width:100%;display:grid;place-items:center}
+.arena .mat-placement .card-art{height:100%;width:100%;max-height:100%;aspect-ratio:2/3}
+.arena .mat-placement .card-art img{max-width:100%;max-height:100%;object-fit:contain}
+.arena .mat-placement .floatstats{font-size:clamp(8px,1.55cqh,13px)}
+.arena .mat-placement>.arena-pile,.arena .mat-placement>.command-slot,.arena .mat-placement>.arena-mana{position:relative;width:100%;height:100%;max-width:none;min-height:0;padding:1px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:0;background:#0003;border:1px solid #aaa2;overflow:hidden}
+.arena .mat-placement>.arena-pile .pile-art{width:auto;height:100%;aspect-ratio:2/3;max-width:100%;justify-self:center}
+.arena .mat-placement .empty-pile{background:transparent;border:0}
+.arena .mat-placement .pile-label,.arena .mat-placement .mana-title,.arena .mat-placement .command-slot small{position:absolute;bottom:0;left:0;right:0;text-align:center;background:#080808dc;color:#eee;font-size:clamp(6px,1.2cqh,10px);line-height:1.2;padding:1px;z-index:2;pointer-events:none}
+.arena .mat-placement .pile-label b,.arena .mat-placement .mana-title b{font-size:inherit}
+.arena .mat-placement .command-slot{grid-template-rows:minmax(0,1fr);justify-items:center}
+.arena .mat-placement .command-slot .mini-card{height:100%;width:auto;aspect-ratio:2/3;max-width:100%}
+.arena .mat-placement .mana-cards{height:100%;min-height:0;padding:1px;display:flex;justify-content:center;align-items:center;overflow:hidden;gap:0}
+.arena .mat-placement .mana-cards .mini-card{height:85%;width:auto;aspect-ratio:2/3;max-width:72%;flex:0 1 auto;margin-right:-20%}
+.arena .mat-placement .mana-cards .mini-card:last-child{margin-right:0}
+.arena .mat-placement>.arena-soul{width:100%;height:100%;max-width:none;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:2px;padding:2px;background:#080808a0;border:1px solid #aaa4}
+.arena .mat-placement .soul-title{font-size:clamp(7px,1.25cqh,11px);padding:0;gap:2px}
+.arena .mat-placement .soul-title strong,.arena .mat-placement .soul-title small{font-size:inherit}
+.arena .mat-placement .soul-six{min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:2px}
+.arena .mat-placement .soul-cell{width:100%;height:100%;aspect-ratio:auto}
+.arena .mat-placement .soul-cell .mini-card{width:auto;height:100%;max-width:100%;aspect-ratio:2/3}
+.arena .mat-placement .arena-soul .arena-pile{height:clamp(13px,3cqh,24px);margin:0;padding:1px;display:flex;justify-content:flex-start;gap:2px}
+.arena .mat-placement .arena-soul .pile-art{height:100%;width:auto;max-width:20%}
+.arena .mat-placement .arena-soul .pile-label{position:static;font-size:clamp(6px,1.1cqh,9px);background:none}
+.arena-hud{position:relative;overflow:visible;isolation:isolate;background:transparent;width:100%;border:0;box-shadow:none!important;padding:0}
+.arena-opponent,.arena-bottom{z-index:4;background:transparent}
+.arena-hud .hud-foreground{position:relative;width:100%;min-width:0;background:linear-gradient(90deg,#090909eb,#161616c4 70%,#09090933);border-block:1px solid #7778;padding:4px 8px;display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center}
+.arena-hud.turn-active .hud-foreground{border-color:#eee;box-shadow:0 0 9px #fff3}
+.hud-enemy .hud-foreground{background:linear-gradient(270deg,#090909eb,#161616c4 70%,#09090933);justify-content:flex-end}
+.hud-commander{font:10px HexNumber,sans-serif;letter-spacing:.08em;text-transform:uppercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:#e4e4e4}
+.hud-foreground .hud-values{width:100%;justify-content:space-between}
+.commander-portrait{position:absolute;width:100%;height:clamp(100px,25vh,220px);pointer-events:none;z-index:-1;overflow:hidden;opacity:.94}
+.hud-own .commander-portrait{left:0;bottom:0;mask-image:linear-gradient(to top,#000 5%,#000 72%,transparent),linear-gradient(to right,#000 65%,transparent);mask-composite:intersect}
+.hud-enemy .commander-portrait{right:0;top:0;mask-image:linear-gradient(to bottom,#000 5%,#000 72%,transparent),linear-gradient(to left,#000 65%,transparent);mask-composite:intersect}
+.commander-portrait img{display:block;width:100%;height:100%;object-fit:contain;object-position:center top;filter:grayscale(1) drop-shadow(0 0 6px #000)}
+@media(max-width:850px){.commander-portrait{height:100px;opacity:.6}.hud-commander{font-size:8px}.hud-foreground{padding:2px!important;gap:2px!important}.hud-values b{font-size:12px!important}}
+@media(max-width:530px){.commander-portrait{height:76px;opacity:.45}.arena-hud .hud-values>span:first-child{display:none}.arena-hud .hud-commander{max-width:90px}}

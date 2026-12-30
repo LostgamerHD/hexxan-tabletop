@@ -1,4 +1,6 @@
-# HEXXAN — The Barrier, 0.8.1: Arena Layout Hotfix
+# HEXXAN — The Barrier, 0.8.2: Playmat & Commander Hotfix
+
+**Updating from 0.8.1? Read [docs/UPDATE-0.8.2.md](docs/UPDATE-0.8.2.md).** Deploy both the frontend and Worker together.
 
 **Updating from 0.8? Read [docs/UPDATE-0.8.1.md](docs/UPDATE-0.8.1.md).** This release is a client-side sizing and layout correction; your server data and rules are unchanged.
 

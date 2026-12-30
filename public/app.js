@@ -1,4 +1,4 @@
-import {renderArena} from './arena.js?v=081';
+import {renderArena} from './arena.js?v=082';
 import {linkedPairs,isCombat,suggestedTargets,SOUL_WARD} from './battle.js';
 import {audioControls,bindAudioControls,bindLinkControl,renderDuelFX,resetDuelFX} from './duel-fx.js';
 import {validateDeck,formatDeck,parseDeck,emptyDeck,sectionFor} from './rules.js';
@@ -61,7 +61,7 @@ const enemy=()=>room?.players.find(p=>p.id!==player()?.id);
 const roomDef=c=>room.catalog.find(d=>d.id===c?.cid);
 const ownCard=()=>player()?.cards.find(c=>c.iid===selected);
 const selectedAny=()=>room.players.flatMap(p=>p.cards).find(c=>c.iid===selected);
-async function action(a){if(busy)return;busy=true;try{let r=(await api('rooms/action','POST',{code:room.code,version:room.version,seat:room.controlledSeat,action:a})).room;if(tab==='duel'&&roomCode===r.code){room=await syncSeat(r,a.type==='phase');duelView()}}catch(e){if(e.data?.room&&tab==='duel'&&e.data.room.code===roomCode){room=e.data.room;duelView()}throw e}finally{busy=false}}
+async function action(a){if(busy)return;busy=true;try{let r=(await api('rooms/action','POST',{code:room.code,version:room.version,seat:room.controlledSeat,action:a})).room;if(tab==='duel'&&roomCode===r.code){room=await syncSeat(r,a.type==='phase');duelView()}}catch(e){if(e.data?.room&&tab==='duel'&&e.data.room.code===roomCode){room=e.data.room;duelView()}if(['mulligan','keepHand','replaceHand'].includes(a.type)&&/unknown (automatic )?action/i.test(e.message))throw Error('The active Worker does not support mulligan. Deploy the complete 0.8.2 update, reload, and create a new Automatic room.');throw e}finally{busy=false}}
 let boardSnapshot=null,visualChanges=new Map(),fractures=new Set();
 function prepareVisuals(){
  let key=room.code, prev=boardSnapshot?.key===key?boardSnapshot:null;
@@ -99,7 +99,7 @@ function duelView(){
  if(room.mode==='assisted'){legacyDuelView();return}
  prepareVisuals();
  let me=player(),op=enemy();
- renderArena({room,me,op,view,ui:arenaState,esc,piece,cardArt,face,roomDef,identity,back,dialog,inspectCard,action,run,toast,set,q,btn,on,api,seatQuery,SOUL_WARD,suggestedTargets,linkedPairs,
+ renderArena({room,me,op,view,ui:arenaState,esc,piece,cardArt,face,roomDef,identity,imageURL,back,dialog,inspectCard,action,run,toast,set,q,btn,on,api,seatQuery,SOUL_WARD,suggestedTargets,linkedPairs,
   getSelected:()=>selected,select:id=>{selected=id},redraw:duelView,
   changeView:v=>{view=v;localStorage.setItem('hx-view',v);duelView()},
   switchSeat:async()=>{let seat=me.side==='A'?'B':'A';room=(await api('rooms/state?code='+encodeURIComponent(room.code)+'&seat='+seat)).room;sessionStorage.setItem('hx-seat',seat);selected=null;arenaState={};duelView()},

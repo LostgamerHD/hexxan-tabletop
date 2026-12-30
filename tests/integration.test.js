@@ -146,9 +146,9 @@ test('automatic solo: opening Souls, mulligan, recharge, turn switching and comb
  async function view(s){seat=s;r=(await a.request('/api/rooms/state?code='+code+'&seat='+s)).room}
  async function act(action,ok=true){let x=await a.request('/api/rooms/action','POST',{code,seat,version:r.version,action});assert.equal(x.status,ok?200:400,x.error);if(ok)r=x.room;return x}
  assert.equal(r.phase,'Mulligan');for(let p of r.players){let souls=p.cards.filter(c=>c.zone==='soul');assert.equal(souls.length,6);assert.ok(souls.every(c=>c.cid&&!c.faceDown))}
- let replace=own().cards.find(c=>c.zone==='hand').iid;await act({type:'mulligan',ids:[replace]});assert.ok(!own().cards.some(c=>c.iid===replace&&c.zone==='hand'));assert.equal(own().handCount,6);
- await act({type:'mulligan',ids:[]},false);
- await view('B');await act({type:'mulligan',ids:[]});await view(r.decisionSeat);assert.equal(r.phase,'Recharge');
+ let replace=own().cards.find(c=>c.zone==='hand').iid;await act({type:'replaceHand',ids:[replace]});assert.ok(!own().cards.some(c=>c.iid===replace&&c.zone==='hand'));assert.equal(own().handCount,6);
+ await act({type:'keepHand'},false);
+ await view('B');await act({type:'keepHand'});await view(r.decisionSeat);assert.equal(r.phase,'Recharge');
  const first=seat;
  await act({type:'charge',iid:own().cards.find(c=>c.zone==='hand').iid});assert.equal(own().mana,1);assert.equal(own().cards.filter(c=>c.zone==='mana').length,1);assert.equal(own().handCount,6);
  await act({type:'charge',iid:own().cards.find(c=>c.zone==='hand').iid});assert.equal(own().mana,2);
