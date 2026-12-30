@@ -9,4 +9,14 @@ export const SEED=[
  soul('ward','Ember Ward','One defender gains 1000 Power.',{op:'power',amount:1000,target:'own-field'}),soul('soul-flame','Soul: Guiding Flame','One friendly unit gains 500 Power.',{op:'power',amount:500,target:'own-field'}),soul('clarity','Clarity','Draw one card.',{op:'draw',amount:1}),soul('retreat','Sigil of Retreat','Return a friendly unit to hand.',{op:'move',zone:'hand',target:'own-field'}),soul('severance','Severance','Destroy an opposing Rank I unit in a breach.',null),soul('litany','Last Litany','One defender gains 1500 Power.',{op:'power',amount:1500,target:'own-field'}),
  {id:'ritual',family:'Sealed Ritual',front:face('Demonic Revenge','Demonic',2,0,0,{render:'/assets/ritual.webp',abilities:[{trigger:'ACT',text:'Sacrifice the Rank II+ Vessel; destroy an opposing Rank III or lower non-Warlord.'}]})}
 ].map(c=>({...c,revision:1,front:{...c.front,abilities:c.front.abilities.map(a=>({...a,commands:(a.commands||[]).filter(Boolean)}))}}));
+// 0.9 expansion: artwork-backed, standard Unit cards. No unapproved effects are invented.
+export const EXPANSION_09 = [
+  unit('hx09-ocular-aberration','Ocular Aberration',2,2500,{render:'/assets/expansion-09/creatures/ocular_aberration.webp',ports:["\u2196", "\u2197"],species:'Aberration'}),
+  unit('hx09-horned-revenant','Horned Revenant',3,3500,{render:'/assets/expansion-09/creatures/horned_revenant.webp',ports:["\u2190", "\u2192"],species:'Aberration'}),
+  unit('hx09-winged-serpent','Winged Serpent',2,2500,{render:'/assets/expansion-09/creatures/winged_serpent.webp',ports:["\u2199", "\u2198"],species:'Aberration'}),
+  unit('hx09-abyssal-sovereign','Abyssal Sovereign',4,4500,{render:'/assets/expansion-09/creatures/abyssal_sovereign.webp',ports:["\u2196", "\u2197"],species:'Aberration'}),
+  unit('hx09-wailing-shade','Wailing Shade',1,1500,{render:'/assets/expansion-09/creatures/wailing_shade.webp',ports:["\u2197"],species:'Aberration'}),
+  unit('hx09-corrupted-vessel','Corrupted Vessel',2,2500,{render:'/assets/expansion-09/creatures/corrupted_vessel.webp',ports:["\u2196"],species:'Aberration'}),
+  unit('hx09-blade-warlord','Blade Warlord',3,3500,{render:'/assets/expansion-09/creatures/blade_warlord.webp',ports:["\u2199", "\u2198"],species:'Aberration'}),
+].map(c=>({...c,revision:1,expansion:"0.9",front:{...c.front,affinity:"Neutral"}}));
 export function starter(){return {name:'Choir of the Barrier (alpha)',sections:{commander:[{id:'apostle',count:1}],main:SEED.filter(c=>['Unit','Spell'].includes(c.family)).map((c,i)=>({id:c.id,count:i===12?2:4})),soul:SEED.filter(c=>c.family==='Soul').map(c=>({id:c.id,count:1})),sealed:[]}}}

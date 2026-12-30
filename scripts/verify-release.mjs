@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { STARTER_CARDS } from '../src/starter-v07.js';
+import { EXPANSION_09 } from '../src/seed.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -42,6 +43,8 @@ function checkAsset(value) {
   }
 }
 checkAsset(STARTER_CARDS);
+checkAsset(EXPANSION_09);
+for(let n=1;n<=47;n++)requireFile(`public/assets/expansion-09/sigils/claymore_${String(n).padStart(2,"0")}.png`);
 
 for (const dir of ['public', 'src']) {
   for (const entry of fs.readdirSync(path.join(root, dir))) {
@@ -50,7 +53,7 @@ for (const dir of ['public', 'src']) {
     const result = spawnSync(process.execPath, ['--check', path.join(root, file)], { stdio: 'inherit' });
     if (result.status !== 0) throw new Error('JavaScript syntax error: ' + file);
     for (const match of read(file).matchAll(/(?:from\s*|import\s*)['"](\.[^'"]+)['"]/g)) {
-      requireFile(path.normalize(path.join(dir, match[1])));
+      requireFile(path.normalize(path.join(dir, match[1].split('?')[0])));
     }
   }
 }
