@@ -1,4 +1,4 @@
-import {renderArena} from './arena.js';
+import {renderArena} from './arena.js?v=081';
 import {linkedPairs,isCombat,suggestedTargets,SOUL_WARD} from './battle.js';
 import {audioControls,bindAudioControls,bindLinkControl,renderDuelFX,resetDuelFX} from './duel-fx.js';
 import {validateDeck,formatDeck,parseDeck,emptyDeck,sectionFor} from './rules.js';

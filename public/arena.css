@@ -25,3 +25,116 @@
 /* Fit both public soul rows and commander zones within the available battle height. */
 .arena-soul{max-width:min(155px,17vh)}.command-slot .mini-card{width:calc(var(--card-width)*.62)}
 .arena .arena-row .slot{flex-shrink:0}
+
+/* 0.8.1 — viewport-first arena. No legacy page or intrinsic image sizing. */
+body:has(#app .arena){height:100dvh;min-height:0;overflow:hidden}
+body:has(#app .arena)>header,body:has(#app .arena)>footer{display:none}
+body:has(#app .arena)>main{flex:1;min-height:0;overflow:hidden}
+#app>.duel:has(.arena){width:100%;height:100%;padding:0;margin:0}
+.arena{height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;--hand-width:clamp(54px,8.2vw,88px)}
+.arena .arena-top{min-height:42px;height:auto;position:relative;flex-wrap:nowrap;padding:4px 12px;gap:8px}
+.arena-layout,.inspector-closed .arena-layout,:fullscreen .arena-layout{height:auto;min-height:0;min-width:0;grid-template-rows:minmax(0,1fr);grid-template-columns:clamp(145px,15vw,210px) minmax(0,1fr)}
+.inspector-closed .arena-layout{grid-template-columns:minmax(0,1fr)}
+.arena-inspector{min-width:0;min-height:0}
+.arena-inspector .inspect{width:100%;max-width:160px}
+.arena-stage{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:48px minmax(0,1fr) minmax(34px,auto) clamp(90px,15vh,145px);min-height:0;min-width:0}
+.arena-stage>*{grid-column:1;min-width:0}
+.arena-stage>.arena-hud{display:none}
+.arena-opponent,.arena-bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.7fr) minmax(0,1fr);align-items:center;min-height:0;position:relative;padding-inline:8px;gap:3px}
+.arena-opponent{grid-row:1;background:#0a0a0a;border-bottom:1px solid #444}
+.arena-opponent .arena-hud{grid-column:3;grid-row:1;justify-self:end}
+.arena-bottom .arena-hud{position:static;grid-column:1;grid-row:1;justify-self:start;align-self:center}
+.arena-hud{max-width:100%;min-width:0;gap:6px;padding:3px 4px;overflow:hidden}
+.arena-hud .duel-identity{min-width:0;flex-shrink:1}
+.arena-hud .duel-identity>div{min-width:0}
+.arena-hud h3{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.arena-hud .avatar.duelist{width:30px;height:30px}
+.arena-hud .hud-values{gap:5px;font-size:8px}
+.arena-hud .hud-values b{font-size:15px}
+.arena-table{grid-row:2;grid-column:1;container-type:size;min-width:0;min-height:0;grid-template-rows:minmax(0,1fr);grid-template-columns:clamp(92px,14%,180px) minmax(0,1fr) clamp(84px,13%,165px);gap:8px;padding:5px 1.5%;background:#101010;isolation:isolate;--card-width:min(100px,calc((100cqh - 48px)/7.5),12cqw);--soul-width:min(48px,7cqw,7.1cqh);--pile-width:min(32px,5.1cqh,6cqw)}
+.arena-table:before{content:'';position:absolute;inset:0;background:linear-gradient(#0005,#0002,#0005),url('/assets/playmat.webp') center/100% 100% no-repeat;filter:grayscale(1);opacity:.62;z-index:-1;pointer-events:none}
+.arena-table .arena-center{min-width:0;min-height:0;grid-column:2;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);max-width:none;align-items:stretch}
+.arena .arena-board{width:100%;height:100%;max-height:100%;min-width:0;min-height:0;padding:4px 3%;gap:6px;grid-template-rows:repeat(5,minmax(0,1fr));align-content:stretch;justify-items:center}
+.arena .arena-board:before{display:none}
+.arena-table.angled .arena-board{transform:rotateX(9deg) scale(.98);transform-origin:center}
+.arena .arena-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;justify-items:center;width:min(100%,670px);min-width:0;min-height:0;gap:0;padding-inline:24px}
+.arena-row:before{left:2px;white-space:nowrap;font-size:9px}
+.arena .arena-row .slot{width:var(--card-width);height:auto;max-width:none;max-height:100%;min-width:0;min-height:0;aspect-ratio:2/3;grid-column:span 2;align-self:center;justify-self:center}
+.arena-row:has(>.slot:nth-of-type(3))>.slot:nth-of-type(1){grid-column:1 / span 2}
+.arena-row:has(>.slot:nth-of-type(3))>.slot:nth-of-type(2){grid-column:3 / span 2}
+.arena-row:has(>.slot:nth-of-type(3))>.slot:nth-of-type(3){grid-column:5 / span 2}
+.arena-row:not(:has(>.slot:nth-of-type(3)))>.slot:nth-of-type(1){grid-column:2 / span 2}
+.arena-row:not(:has(>.slot:nth-of-type(3)))>.slot:nth-of-type(2){grid-column:4 / span 2}
+.arena .slot .piece{max-width:none;min-width:0;min-height:0}
+.arena .slot .piece-face{width:100%;height:100%;max-height:100%}
+.arena .slot .card-art{width:100%;height:100%;max-height:100%}
+.arena .piece .floatstats{font-size:clamp(9px,1.35cqh,13px);padding:2px 3px;bottom:0;gap:2px}
+.arena .piece .port-list{left:50%;transform:translate(-50%,-20%);font-size:8px}
+.arena .arena-side{display:grid;min-width:0;min-height:0;align-items:center;justify-items:center;gap:3px}
+.arena .soul-side{grid-column:1;grid-row:1;grid-template-rows:minmax(0,1fr) minmax(0,.52fr) minmax(0,.52fr) minmax(0,1fr)}
+.arena .pile-side{grid-column:3;grid-row:1;grid-template-rows:minmax(0,.48fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.48fr)}
+.arena-soul{width:100%;max-width:172px;min-width:0;min-height:0;padding:3px}
+.soul-six{grid-template-columns:repeat(3,minmax(0,var(--soul-width)));justify-content:center;gap:3px}
+.soul-cell{width:100%;min-width:0;min-height:0;overflow:hidden}
+.arena .mini-card{min-width:0;min-height:0;cursor:pointer}
+.arena .mini-card .piece-face,.arena .mini-card .card-art{width:100%;min-width:0;max-width:100%}
+.arena .soul-cell .mini-card{width:100%;max-width:100%;height:100%}
+.arena .soul-cell .card-art,.arena .soul-cell .piece-face{height:100%}
+.soul-title{font-size:9px;gap:3px;padding-bottom:3px}
+.soul-title strong{font-size:12px}
+.soul-title small{font-size:8px}
+.arena-soul .arena-pile{margin-top:3px;padding:2px;display:flex}
+.arena-soul .pile-art{width:12px;height:18px}
+.command-slot{max-width:100%;min-width:0;min-height:0;gap:1px}
+.command-slot .mini-card{width:min(52px,8.2cqh,8cqw);max-width:100%}
+.command-slot small{font-size:9px}
+.pile-grid{width:100%;max-width:155px;min-width:0;min-height:0;gap:3px;align-self:center}
+.arena .arena-pile{min-width:0;min-height:0;padding:2px;gap:1px;overflow:hidden}
+.arena .pile-art{width:var(--pile-width);max-width:100%;height:auto;aspect-ratio:2/3;min-width:0}
+.arena .arena-soul .pile-art{width:12px}
+.arena .pile-art .card-art{height:100%;width:100%;aspect-ratio:2/3}
+.pile-label{font-size:9px;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pile-label b{font-size:11px}
+.arena-mana{width:100%;max-width:155px;min-width:0;min-height:0;align-self:center;padding:3px}
+.mana-cards{flex-wrap:nowrap;min-width:0;min-height:0;overflow:hidden}
+.mana-cards .mini-card{width:min(24px,4cqh);flex:0 1 min(24px,4cqh);margin-right:0}
+.arena-context{grid-row:3;min-height:34px;padding:3px 6px;gap:4px}
+.arena .opponent-fan{grid-column:2;grid-row:1;transform:none;align-self:center;justify-self:center;height:auto;max-width:100%;overflow:hidden}
+.opponent-fan .fan-card{width:28px;flex:0 1 28px;min-width:0;margin-left:-7px}
+.opponent-fan .fan-card img{display:block;width:100%;max-height:42px;object-fit:contain}
+.arena .player-fan{grid-column:2;grid-row:1;align-self:end;justify-self:stretch;width:100%;max-width:100%;height:100%;margin:0;padding:4px 8px;align-items:flex-end;isolation:isolate;gap:0;--hand-width:min(88px,calc((15vh - 8px)*2/3),8vw)}
+.player-fan .fan-card{width:var(--hand-width);flex:0 1 var(--hand-width);min-width:0;max-width:var(--hand-width);margin-left:calc(var(--hand-width)*var(--overlap,.26)*-1);transform:translateY(calc(var(--lift)*-.25)) rotate(var(--tilt));transform-origin:50% 100%}
+.player-fan .fan-card:hover,.player-fan .fan-card:has(.selected),.player-fan .fan-card:has(.marked){transform:translateY(-13px) rotate(0) scale(1.07)}
+.arena .player-fan .mini-card{width:100%;max-width:100%;min-width:0}
+.arena .fan-card:first-child{margin-left:0}
+@media(max-width:850px){
+ .arena-layout{grid-template-columns:minmax(0,1fr)}
+ .arena-inspector{position:absolute;top:44px;left:0;width:180px;max-height:75vh;z-index:18}
+ .arena .arena-top{flex-wrap:wrap;gap:4px;padding:3px 6px}
+ .arena-table{grid-template-columns:clamp(70px,17%,110px) minmax(0,1fr) clamp(66px,15%,100px);padding:3px;gap:3px;--card-width:min(74px,calc((100cqh - 42px)/7.5),16cqw);--soul-width:min(30px,5.6cqh,7cqw)}
+ .arena .arena-row{padding-inline:12px}
+ .arena-row:before{font-size:7px;left:0}
+ .arena-hud .duel-identity .active-as,.arena-hud .hud-values>span:first-child{display:none}
+ .arena-hud h3{font-size:12px;max-width:70px}
+ .arena-hud .avatar.duelist{width:24px;height:24px}
+ .arena-opponent,.arena-bottom{grid-template-columns:minmax(0,1fr) minmax(0,2.7fr) minmax(0,1fr);padding-inline:3px}
+}
+@media(max-height:680px){
+ .arena-stage{grid-template-rows:42px minmax(0,1fr) minmax(32px,auto) 80px}
+ .arena .player-fan{--hand-width:min(51px,8vw)}
+ .arena-table{--soul-width:min(32px,6.6cqh,7cqw)}
+ .soul-title small{display:none}
+ .arena .arena-pile{padding:1px}
+}
+@media(max-width:530px){
+ .arena-stage{grid-template-rows:40px minmax(0,1fr) minmax(32px,auto) 94px}
+ .arena-hud .duel-identity .avatar,.arena-hud .hud-values>span:last-child{display:none}
+ .arena .arena-top .arena-tools{flex-wrap:wrap;justify-content:flex-end}
+ .arena .arena-top button,.arena .arena-top .btn,.arena-settings summary{font-size:10px;padding:4px}
+ .phase-ticker strong{font-size:18px}
+ .arena .player-fan{--hand-width:clamp(36px,11vw,57px)}
+ .arena .arena-row{padding-inline:8px}
+ .arena .arena-row:before{display:none}
+ .arena .arena-table{--card-width:min(64px,calc((100cqh - 48px)/7.5),13cqw)}
+ .arena .piece .floatstats{font-size:8px}
+}

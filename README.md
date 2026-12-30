@@ -1,4 +1,6 @@
-# HEXXAN — The Barrier, 0.8 Phase 3: The Ritual Arena
+# HEXXAN — The Barrier, 0.8.1: Arena Layout Hotfix
+
+**Updating from 0.8? Read [docs/UPDATE-0.8.1.md](docs/UPDATE-0.8.1.md).** This release is a client-side sizing and layout correction; your server data and rules are unchanged.
 
 **Updating from 0.7? Read [docs/UPDATE-0.8.md](docs/UPDATE-0.8.md) first.** Includes the new automatic starter playtest and redesigned manual arena.
 
