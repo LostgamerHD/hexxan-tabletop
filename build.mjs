@@ -1,30 +1,57 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const root = process.cwd();
-const dist = path.join(root, "dist");
+function copy(source, destination) {
+  fs.mkdirSync(path.dirname(destination), {
+    recursive: true
+  });
 
-fs.rmSync(dist, { recursive: true, force: true });
-fs.mkdirSync(dist, { recursive: true });
+  fs.copyFileSync(source, destination);
+  console.log(`Copied ${source} -> ${destination}`);
+}
 
-const files = [
+// Updated frontend files
+const frontend = [
   "index.html",
+  "atelier.html",
   "app.js",
+  "battle.js",
+  "duel-fx.js",
+  "rules.js",
   "style.css",
-  "starter-v07.js"
+  "fonts.css",
+  "visual.css",
+  "combat.css"
 ];
 
-for (const file of files) {
-  const source = path.join(root, file);
+for (const file of frontend) {
+  copy(file, `public/${file}`);
+}
 
-  if (fs.existsSync(source)) {
-    fs.copyFileSync(source, path.join(dist, file));
-    console.log(`Copied ${file}`);
+// Updated backend files
+for (const file of [
+  "worker.js",
+  "seed.js",
+  "starter-v07.js"
+]) {
+  copy(file, `src/${file}`);
+}
+
+// New 0.7 card artwork
+for (const file of fs.readdirSync(".")) {
+  if (/^hx07-.*\.webp$/i.test(file)) {
+    copy(file, `public/assets/${file}`);
   }
 }
 
-if (!fs.existsSync(path.join(dist, "index.html"))) {
-  throw new Error("Missing index.html");
-}
+// Generate deployment directory
+fs.rmSync("dist", {
+  recursive: true,
+  force: true
+});
 
-console.log("Hexxan frontend build complete.");
+fs.cpSync("public", "dist", {
+  recursive: true
+});
+
+console.log("HEXXAN 0.7 build complete.");
