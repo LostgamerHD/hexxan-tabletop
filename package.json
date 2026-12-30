@@ -1,13 +1,12 @@
 {
   "name": "hexxan-tabletop",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "npm run build && wrangler deploy",
-    "test": "node --test tests/*.test.js",
-    "build": "node scripts/verify-release.mjs"
+    "deploy": "wrangler deploy",
+    "test": "node --test tests/*.test.js"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

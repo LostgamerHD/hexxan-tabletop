@@ -1,6 +1,6 @@
-> **Replacing the old GitHub upload?** Read [DEPLOY_FIRST.md](DEPLOY_FIRST.md) first. Preserve the folder structure and existing Worker.
+# HEXXAN — The Barrier, 0.8 Phase 3: The Ritual Arena
 
-# HEXXAN — The Barrier, 0.7 tabletop alpha: Covenant of the Hollow
+**Updating from 0.7? Read [docs/UPDATE-0.8.md](docs/UPDATE-0.8.md) first.** Includes the new automatic starter playtest and redesigned manual arena.
 
 **Updating from 0.6? Start with [docs/UPDATE-0.7.md](docs/UPDATE-0.7.md).** The existing Worker, Durable Objects and secret stay unchanged.
 
@@ -8,7 +8,7 @@
 
 **Already deployed v0.4? Follow [docs/UPDATE-0.5.md](docs/UPDATE-0.5.md) first. Do not create a new Worker or reset your administrator secret.** The original installation guide below is for a fresh deployment.
 
-A GitHub-ready Cloudflare Workers project. This is a private-room manual/assisted tabletop, not a fully automated competitive game. The v0.3 Incarnation rulebook is in docs/RULEBOOK.md.
+A GitHub-ready Cloudflare Workers project. This is a private-room manual/assisted tabletop and automatic starter playtest, not a fully automated competitive game. The v0.3 Incarnation rulebook is in docs/RULEBOOK.md.
 
 ## What is included
 
@@ -51,7 +51,7 @@ From the extracted folder:
     git remote add origin https://github.com/YOUR_USERNAME/hexxan-tabletop.git
     git push -u origin main
 
-Replace YOUR_USERNAME. Use GitHub Desktop or Git to preserve the folder structure. Keep .dev.vars, node_modules and .wrangler out of the repository.
+Replace YOUR_USERNAME. Or upload all extracted files/directories through the GitHub web interface, preserving the root directories. Keep .dev.vars, node_modules and .wrangler out of the repository.
 
 ## 3. Deploy the site on Cloudflare Workers
 
@@ -68,7 +68,7 @@ Option B — deploy through GitHub integration:
 1. In Cloudflare dashboard, open Workers & Pages → Create application → GitHub.
 2. Connect your GitHub account and authorize the selected private repository.
 3. Choose hexxan-tabletop and the main branch. Project/Worker name must match wrangler.jsonc (hexxan-tabletop).
-4. Root directory: repository root. Build command: leave blank. Deploy command: npm run deploy. Wrangler reads the static assets and Durable Object migration settings from the included config.
+4. Root directory: repository root. Build command: leave blank. Deploy command: npx wrangler deploy. Wrangler reads the static assets and Durable Object migration settings from the included config.
 5. Save/Deploy. Under the deployed Worker's Settings → Variables and Secrets, add ADMIN_SETUP_KEY as an encrypted Secret, not a plain text variable.
 6. Visit the Worker URL. Register the first admin using the setup key.
 

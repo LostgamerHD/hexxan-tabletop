@@ -137,3 +137,28 @@ test('Covenant starter, solo isolation, effects, incarnation and recoil',async()
  for(let i=0;i<3;i++)await act({type:'phase'});assert.equal(own().cards.find(c=>c.iid===imp).power,1000);
  await switchSeat('B');assert.equal(r.active,own().id);
 });
+
+test('automatic solo: opening Souls, mulligan, recharge, turn switching and combat',async()=>{
+ const env=setup(),a=client(env);await a.request('/api/register','POST',{username:'auto_tester',password:'long-player-password'});
+ const d=(await a.request('/api/decks')).decks.find(d=>d.starterVersion===7);
+ let result=await a.request('/api/rooms/solo','POST',{deckId:d.id,mode:'automatic'});assert.equal(result.status,200,result.error);
+ let r=result.room,code=r.code,seat='A';const own=()=>r.players.find(p=>p.side===seat);
+ async function view(s){seat=s;r=(await a.request('/api/rooms/state?code='+code+'&seat='+s)).room}
+ async function act(action,ok=true){let x=await a.request('/api/rooms/action','POST',{code,seat,version:r.version,action});assert.equal(x.status,ok?200:400,x.error);if(ok)r=x.room;return x}
+ assert.equal(r.phase,'Mulligan');for(let p of r.players){let souls=p.cards.filter(c=>c.zone==='soul');assert.equal(souls.length,6);assert.ok(souls.every(c=>c.cid&&!c.faceDown))}
+ let replace=own().cards.find(c=>c.zone==='hand').iid;await act({type:'mulligan',ids:[replace]});assert.ok(!own().cards.some(c=>c.iid===replace&&c.zone==='hand'));assert.equal(own().handCount,6);
+ await act({type:'mulligan',ids:[]},false);
+ await view('B');await act({type:'mulligan',ids:[]});await view(r.decisionSeat);assert.equal(r.phase,'Recharge');
+ const first=seat;
+ await act({type:'charge',iid:own().cards.find(c=>c.zone==='hand').iid});assert.equal(own().mana,1);assert.equal(own().cards.filter(c=>c.zone==='mana').length,1);assert.equal(own().handCount,6);
+ await act({type:'charge',iid:own().cards.find(c=>c.zone==='hand').iid});assert.equal(own().mana,2);
+ await act({type:'charge',iid:own().cards.find(c=>c.zone==='hand').iid},false);
+ await act({type:'phase'});assert.equal(r.phase,'Main');await act({type:'phase'});assert.notEqual(r.decisionSeat,first);await view(r.decisionSeat);assert.equal(r.phase,'Draw');await act({type:'draw'});assert.equal(r.phase,'Recharge');assert.equal(own().handCount,7);
+ // Set up an isolated legal breach attack to test the response and ordered fracture.
+ const store=env.ROOMS.get(code).s,s=await store.get('state'),pa=s.players.find(p=>p.side==='A'),pb=s.players.find(p=>p.side==='B');
+ let attacker=pa.cards.find(c=>c.cid==='covenant-imp');attacker.zone='field';attacker.slot='X-C';attacker.faceDown=false;attacker.rotation=0;attacker.newly=false;attacker.power=9000;attacker.critical=1;
+ s.phase='Battle';s.active=pa.id;s.pendingAttack=null;s.response=null;s.optionalAuto=null;let next=pb.cards.filter(c=>c.zone==='soul').sort((a,b)=>a.order-b.order)[0].iid;await store.put('state',s);
+ await view('A');assert.ok(r.legal.attacks[attacker.iid].targets.includes('soul'));await act({type:'attack',iid:attacker.iid,target:'soul'});if(r.pendingAttack?.stage==='guard'){await view('B');await act({type:'guard',ids:[]})}
+ assert.equal(r.players.find(p=>p.side==='B').cards.find(c=>c.iid===next).zone,'lost');assert.equal(r.players.find(p=>p.side==='B').cards.filter(c=>c.zone==='soul').length,5);
+ assert.ok(r.events.some(e=>e.kind==='fracture'));await view('B');await act({type:'move',iid:next,zone:'soul'},false);
+});

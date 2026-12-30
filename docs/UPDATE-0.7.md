@@ -2,7 +2,7 @@
 
 ## Existing installation (GitHub + Cloudflare)
 1. Download and extract the ZIP on your PC. Do not upload the ZIP itself.
-2. Open your existing hexxan-tabletop GitHub repository, preferably in GitHub Desktop. Copy the extracted contents into its working directory (the same level as package.json and wrangler.jsonc). Replace matching files, retain unrelated custom files. Use GitHub Desktop or Git rather than a browser upload, which may flatten directories. For a clean replacement, follow [DEPLOY_FIRST.md](../DEPLOY_FIRST.md).
+2. Open your existing hexxan-tabletop GitHub repository, preferably in GitHub Desktop. Copy the extracted contents into its working directory (the same level as package.json and wrangler.jsonc). Replace matching files, retain unrelated custom files. If using the GitHub web UI, use Add file > Upload files and upload the extracted directories preserving their names.
 3. Commit and push to the branch Cloudflare already deploys from.
 4. In Cloudflare, check that the existing Worker deployment succeeds. If your deployment is manual, run `npm install`, `npm test`, then `npm run deploy` in the repository after logging in with Wrangler.
 5. Refresh the site (Ctrl+F5). Sign in and open Deck Builder or Duel Rooms. A starter named Covenant of the Hollow is automatically saved once per account if there is a free deck slot. Existing decks, accounts, catalog cards and room storage are not reset.
