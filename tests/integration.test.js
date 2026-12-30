@@ -90,3 +90,50 @@ test('public battle cues synchronize without doing combat or exposing hidden car
  assert.equal((await act(a,{type:'battleCue',kind:'hit'})).status,200);assert.equal(r.pendingAttack,null);assert.equal(r.events.at(-1).kind,'hit');assert.deepEqual(r.players,before);
  r=(await b.request('/api/rooms/state?code='+code)).room;assert.equal((await act(b,{type:'fracture',amount:2})).status,200);assert.equal(r.events.at(-1).kind,'fracture');assert.equal(r.events.at(-1).amount,2);
 });
+
+test('Covenant starter, solo isolation, effects, incarnation and recoil',async()=>{
+ const {STARTER_CARDS,covenantStarter}=await import('../src/starter-v07.js');
+ const {existsSync}=await import('node:fs');
+ assert.equal(STARTER_CARDS.length,21);
+ assert.equal(validateDeck(covenantStarter(),STARTER_CARDS).ok,true);
+ for(const d of STARTER_CARDS)for(const f of [d.front,d.warlord].filter(Boolean)){
+  assert.ok(f.abilities.every(a=>a.commands[0].v===2));
+  for(const path of [f.art,f.background].filter(Boolean))assert.ok(existsSync('public'+path),path);
+ }
+ let env=setup(),a=client(env),b=client(env);
+ await a.request('/api/register','POST',{username:'solo_tester',password:'long-player-password'});
+ await b.request('/api/register','POST',{username:'outsider',password:'long-player-password'});
+ let decks=(await a.request('/api/decks')).decks;
+ let d=decks.find(d=>d.starterVersion===7);assert.ok(d);
+ assert.equal((await a.request('/api/decks')).decks.filter(d=>d.starterVersion===7).length,1);
+ let bd=(await b.request('/api/decks')).decks.find(d=>d.starterVersion===7);
+ let created=await a.request('/api/rooms/solo','POST',{deckId:d.id,mode:'assisted'});assert.equal(created.status,200,JSON.stringify(created.error));
+ let r=created.room,code=r.code,seat='A';const own=()=>r.players.find(p=>p.side===seat);
+ assert.ok(r.solo);assert.equal(r.controlledSeat,'A');
+ assert.equal((await b.request('/api/rooms/join','POST',{code,deckId:bd.id})).status,403);
+ assert.equal((await b.request('/api/rooms/state?code='+code+'&seat=B')).status,403);
+ assert.equal((await b.request('/api/rooms/inspect?code='+code+'&seat=B')).status,403);
+ let originalHand=own().cards.filter(c=>c.zone==='hand').map(c=>c.iid);
+ async function act(action,ok=true){let x=await a.request('/api/rooms/action','POST',{code,seat,version:r.version,action});assert.equal(x.status,ok?200:400,x.error);if(ok)r=x.room;return x}
+ async function switchSeat(s){seat=s;r=(await a.request('/api/rooms/state?code='+code+'&seat='+s)).room;assert.equal(r.controlledSeat,s)}
+ async function place(cid,slot){let c=own().cards.find(c=>c.zone==='hand'&&c.cid===cid);if(!c){let i=(await a.request('/api/rooms/inspect?code='+code+'&seat='+seat)).cards.find(c=>c.cid===cid);await act({type:'take',iid:i.iid});c=i}await act({type:'move',iid:c.iid,zone:'field',slot});return c.iid}
+ await switchSeat('B');assert.equal(own().handCount,6);assert.ok(own().cards.filter(c=>c.zone==='hand').every(c=>!originalHand.includes(c.iid)));await act({type:'rotate',iid:originalHand[0]},false);
+ let enemy=await place('covenant-imp','B-FL');await switchSeat('A');
+ for(let i=0;i<3;i++)await act({type:'phase'});
+ let imp=await place('covenant-imp','A-FL'),serpent=await place('covenant-serpent','A-FC');
+ await act({type:'assist',iid:imp,index:0});assert.equal(own().cards.find(c=>c.iid===imp).power,1500);
+ await act({type:'assist',iid:imp,index:0},false);
+ await act({type:'rank',value:3});await act({type:'mana',value:8});
+ let cmd=own().cards.find(c=>c.zone==='commander').iid;
+ await act({type:'assist',iid:cmd,index:0,target:imp});assert.equal(own().cards.find(c=>c.iid===imp).power,2000);
+ let soul=own().cards.find(c=>c.cid==='covenant-vigor').iid;
+ await act({type:'assist',iid:soul,index:0,target:imp});assert.equal(own().cards.find(c=>c.iid===imp).power,3000);assert.equal(own().cards.find(c=>c.iid===soul).zone,'soul');
+ await act({type:'assist',iid:soul,index:0,target:imp},false);
+ await act({type:'incarnate',iid:cmd,slot:'A-FR'});assert.equal(own().cards.find(c=>c.iid===cmd).form,'warlord');assert.equal(own().cards.find(c=>c.iid===cmd).rotation,0);
+ await act({type:'defeatWarlord',iid:cmd});assert.equal(own().cards.find(c=>c.iid===cmd).zone,'commander');assert.equal(own().cards.filter(c=>c.zone==='soul').length,5);
+ await act({type:'incarnate',iid:cmd,slot:'A-FR'},false);
+ let witness=await place('covenant-imp','A-FR'),ritual=own().cards.find(c=>c.zone==='sealed').iid;
+ await act({type:'assist',iid:ritual,index:0,target:enemy});assert.equal(own().cards.find(c=>c.iid===serpent).zone,'grave');assert.equal(own().cards.find(c=>c.iid===ritual).zone,'grave');assert.equal(r.players.find(p=>p.side==='B').cards.find(c=>c.iid===enemy).zone,'grave');
+ for(let i=0;i<3;i++)await act({type:'phase'});assert.equal(own().cards.find(c=>c.iid===imp).power,1000);
+ await switchSeat('B');assert.equal(r.active,own().id);
+});

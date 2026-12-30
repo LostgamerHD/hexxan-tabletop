@@ -26,3 +26,13 @@ input,select,textarea{border-radius:1px;background:#0e0e0e;border-color:#54514c}
 /* Grayscale the printed mat independently; filtering the whole field would flatten its 3-D layers. */
 .board{background:#171717}
 .board:before{content:'';position:absolute;inset:0;background:linear-gradient(#000c,#0008,#000c),url('/assets/playmat.webp') center/cover;filter:grayscale(1);pointer-events:none}
+
+/* Covenant alpha: legible multiword headings and monochrome effect badges */
+.card-art.starter-card .card-n{font-size:4.15cqw;line-height:1.04;height:5.4%;top:7.7%;overflow-wrap:normal}
+.card-art.starter-card:not(.combat) .card-n{font-size:5cqw;top:7%;height:6%}
+.card-art.starter-card .card-effect{font-size:3.3cqw;line-height:1.25}
+.card-art.starter-card .card-fg{filter:drop-shadow(0 0 2px #c4c4c4);object-fit:contain}
+.card-art.starter-card.type-soul .card-fg,.card-art.starter-card.type-spell .card-fg{inset:23% 17% auto;width:66%;height:36%}
+.card-art.starter-card .ritual-pattern{font-size:3.2cqw;text-align:center;margin-top:3%}
+.room-list{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.solo-panel{border-color:#aaa}

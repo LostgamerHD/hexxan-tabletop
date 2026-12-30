@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "build": "node build.mjs",
     "deploy": "npm run build && wrangler deploy",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/verify-release.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
