@@ -1,4 +1,4 @@
-import {portDestinations,direction} from './battle.js?v=110';
+import {portDestinations,direction} from './battle.js?v=114';
 import {startDuelMusic,stopDuelMusic,setMusicMix,musicLevel,refreshMusicStatus} from './music.js?v=111';
 import {soundSettings,setSoundSettings,unlockSound,playSound} from './audio-engine.js?v=113';
 import {decisionCue,decisionKey,manaCue} from './sound-cues.js?v=113';
@@ -20,6 +20,35 @@ const slot=id=>find('slot',id);
 const soul=id=>find('soul',id);
 const elemFor=(id,sl)=>piece(id)||slot(sl);
 const targetFor=e=>e.target==='soul'?soul(e.targetOwner):elemFor(e.target,e.targetSlot);
+// Keep the declaration on the board through the entire Guard/BLITZ decision.
+let pendingPath=null,pathTimer=null;
+function drawAttackPath(){
+ const a=pendingPath,prior=$('#hxAttackPath');
+ if(!a||!$('.arena-stage')){prior?.remove();clearInterval(pathTimer);pathTimer=null;return}
+ let origin=center(slot(a.slot)||piece(a.iid)),dest=center(a.target==='soul'?soul(a.targetOwner):slot(a.targetSlot)||piece(a.target));
+ if(!origin||!dest){prior?.remove();return}
+ let root=prior;if(!root){root=document.createElement('div');root.id='hxAttackPath';root.setAttribute('aria-hidden','true');document.body.append(root)}root.replaceChildren();
+ function path(from,to,cls){if(!from||!to)return;let dx=to.x-from.x,dy=to.y-from.y,len=Math.hypot(dx,dy);if(len<12)return;let ux=dx/len,uy=dy/len,pad=Math.min(len*.20,Math.min(from.w||40,from.h||40)*.32),end=Math.min(len*.20,Math.min(to.w||40,to.h||40)*.35);rectLine({x:from.x+ux*pad,y:from.y+uy*pad},{x:to.x-ux*end,y:to.y-uy*end},cls,root)}
+ path(origin,dest,'hx-attack-path');if(a.support)path(center(slot(a.supportSlot)||piece(a.support)),origin,'hx-attack-path support-path')
+}
+function syncAttackPath(a){
+ pendingPath=a||null;
+ if(!pendingPath){clearInterval(pathTimer);pathTimer=null;$('#hxAttackPath')?.remove();return}
+ drawAttackPath();if(!pathTimer)pathTimer=setInterval(drawAttackPath,140);
+}
+function grave(owner){return all('[data-pile="grave"]').find(el=>el.dataset.pileOwner===owner)}
+async function graveFlow(cards,owner){
+ if(!cards?.length)return;
+ const tasks=[];
+ for(let [i,c] of cards.slice(0,12).entries()){
+  let from=center(slot(c.slot))||center(soul(c.owner||owner)),to=center(grave(c.owner||owner));
+  if(!from||!to)continue;
+  if(!reduce()){burst(from);for(let n=0;n<6;n++){let particle=node('hx-grave-particle',from),dx=to.x-from.x,dy=to.y-from.y,spread=(n-2.5)*7,arc=(i%2?1:-1)*Math.min(50,Math.abs(dx)*.14+20);
+   tasks.push(animation(particle,[{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:'translate('+ (dx*.34+spread)+'px,'+(dy*.30+arc)+'px) scale(.8)',opacity:.95,offset:.4},{transform:'translate('+dx+'px,'+dy+'px) scale(.15)',opacity:0}],{duration:570+n*30,easing:'ease-in',delay:(i%4)*30+n*20}))}}
+  else pulse(to,'departure');
+ }
+ await Promise.all(tasks);for(const id of new Set(cards.map(c=>c.owner||owner)))pulse(center(grave(id)),'departure');
+}
 function overlay(){let root=$('#duelFx');if(root)return root;root=document.createElement('div');root.id='duelFx';root.setAttribute('aria-hidden','true');document.body.append(root);return root}
 function node(className,point,root=overlay()){let el=document.createElement('div');el.className=className;el.style.left=point.x+'px';el.style.top=point.y+'px';root.append(el);return el}
 function animation(el,keyframes,options){if(reduce()){el.remove();return Promise.resolve()}let a=el.animate(keyframes,options);return a.finished.catch(()=>{}).finally(()=>el.remove())}
@@ -58,6 +87,9 @@ async function play(e){let at=center(elemFor(e.iid,e.slot));switch(e.kind){
  case 'rank':{playSound('rank');let commander=$('.hud-own .commander-portrait');pulse(center(commander),'summon','RANK '+e.rank);await delay(400);break}
  case 'effect':{playSound(/counter|negat|silenc|deny/i.test(e.name||'')?'counter':'effect');let src=piece(e.iid),art=src?.querySelector('img');let pop=document.createElement('div');pop.className='fx-effect-banner';let pic=document.createElement('div');if(art)pic.append(art.cloneNode());else if(e.art){let img=document.createElement('img');img.src=e.art.startsWith('/')?e.art:'/assets/'+e.art.replace(/^assets\//,'');img.alt='Activated card artwork';pic.append(img)}let words=document.createElement('div');let name=document.createElement('strong');name.textContent=e.name||'ABILITY ACTIVATED';let txt=document.createElement('p');txt.textContent=e.text||'Effect activated';words.append(name,txt);pop.append(pic,words);overlay().append(pop);await delay(reduce()?220:1050);pop.remove();break}
  case 'buff':case 'debuff':{let positive=e.kind==='buff';playSound(e.kind);let pos=center(elemFor(e.iid,e.slot));if(pos){let v=node('fx-stat-change '+(positive?'up':'down'),pos);v.textContent=(positive?'▲ +':'▼ −')+Math.abs(e.amount||0);setTimeout(()=>v.remove(),1100)}await delay(260);break}
+ case 'blockCards':{let pos=center(slot(e.targetSlot))||center(soul(e.owner));if(pos){let cards=e.cards||[],shown=cards.slice(0,5),span=Math.min(48,Math.max(28,pos.w*.4));for(let i=0;i<shown.length;i++){const c=shown[i],x=Math.max(34,Math.min(innerWidth-34,pos.x+(i-(shown.length-1)/2)*span)),y=Math.max(55,Math.min(innerHeight-55,pos.y+Math.min(56,pos.h*.55)));let blocker=node('fx-breach-guard',{x,y});if(c.art){let img=document.createElement('img');img.src=c.art.startsWith('/')?c.art:'/assets/'+c.art.replace(/^assets\//,'');img.alt='Guard card';blocker.append(img)}let value=document.createElement('span');value.textContent='GUARD '+c.guard;blocker.append(value);if(i===shown.length-1&&cards.length>shown.length){let more=document.createElement('b');more.className='guard-more';more.textContent='+'+(cards.length-shown.length);blocker.append(more)}activeGuards.push(blocker)}pulse(pos,'guard',cards.length+' GUARDS · '+e.guardPower)}playSound('guard');await delay(400);break}
+ case 'guardSacrifices':{for(let g of activeGuards.splice(0))g.remove();playSound('sacrifice');await graveFlow((e.cards||[]).filter(c=>!c.slot).map(c=>({...c,slot:e.targetSlot})),e.owner);break}
+ case 'destroy':{playSound('departure');await graveFlow(e.cards);break}
  case 'blockCard':{let pos=e.handOnly?center(soul(e.owner)):center(slot(e.slot)||$('.arena-mat [data-slot^="X-"]'));if(e.handOnly&&pos){pos={...pos,x:pos.x+(pos.x<innerWidth/2?1:-1)*80,y:pos.y+((e.guardIndex||0)-.5)*75}}if(pos){let blocker=node('fx-breach-guard',pos);if(e.art&&typeof e.art==='string'){let img=document.createElement('img');img.src=e.art.startsWith('/')?e.art:'/assets/'+e.art.replace(/^assets\//,'');img.alt='Guard card';blocker.append(img)}let value=document.createElement('span');value.textContent='GUARD '+(e.guard||0);blocker.append(value);activeGuards.push(blocker);pulse(pos,'guard','BLOCK +'+(e.guard||0))}playSound('guard');await delay(420);break}
  case 'guardSacrifice':{playSound('sacrifice');if(activeGuards.length){for(let g of activeGuards.splice(0)){burst(center(g));g.remove()}}pulse(center(slot(e.slot)),'fracture','GUARD SACRIFICE');await delay(160);break}
  case 'linkSacrifice':{pulse(center(slot(e.slot)),'fracture','LINK SACRIFICE');playSound('sacrifice');await delay(300);break}
@@ -70,7 +102,7 @@ async function play(e){let at=center(elemFor(e.iid,e.slot));switch(e.kind){
  case 'maneuver':{let from=center(slot(e.from));if(from&&at){let line=rectLine(from,at,'fx-trail',overlay());setTimeout(()=>line?.remove(),450)}playSound('maneuver');await delay(180);break}
  case 'departure':pulse(at,'departure');playSound('departure');await delay(130);break;
  case 'link':{let a=center(piece(e.a)),b=center(piece(e.b));if(a&&b){let e=rectLine(a,b,'fx-link-flash',overlay());setTimeout(()=>e?.remove(),850);pulse(a,'link');pulse(b,'link');playSound('link');await delay(250)}break}
- case 'attack':{let target=targetFor(e),dest=center(target),origin=center(elemFor(e.iid,e.slot));if(e.support){let support=center(elemFor(e.support,e.supportSlot));if(support&&origin){let line=rectLine(support,origin,'fx-link-flash',overlay());setTimeout(()=>line?.remove(),900)}}if(origin&&dest){let arrow=rectLine(origin,dest,'fx-trail',overlay());if(arrow){arrow.classList.add('fx-declared-arrow');setTimeout(()=>arrow.remove(),1400)}}pulse(origin,'attack',e.support?'LINK ATTACK DECLARED':'ATTACK DECLARED');playSound('attack');await delay(500);break}
+ case 'attack':{let target=targetFor(e),dest=center(target),origin=center(elemFor(e.iid,e.slot));if(e.support){let support=center(elemFor(e.support,e.supportSlot));if(support&&origin){let line=rectLine(support,origin,'fx-link-flash',overlay());setTimeout(()=>line?.remove(),900)}}if(origin&&dest&&!pendingPath){let arrow=rectLine(origin,dest,'fx-trail',overlay());if(arrow){arrow.classList.add('fx-declared-arrow');setTimeout(()=>arrow.remove(),1400)}}pulse(origin,'attack',e.support?'LINK ATTACK DECLARED':'ATTACK DECLARED');playSound('attack');await delay(500);break}
  case 'hit':{await slide(elemFor(e.iid,e.slot),targetFor(e),e.slot);for(let g of activeGuards.splice(0)){burst(center(g));g.remove()}let b=center(targetFor(e));pulse(b,'impact','HIT');slash(b,'hit');burst(b);let stage=$('.arena-stage');if(stage&&!reduce()){stage.classList.add('arena-shake');setTimeout(()=>stage.classList.remove('arena-shake'),260)}playSound('hit');await delay(440);break}
  case 'guard':{await slide(elemFor(e.iid,e.slot),targetFor(e),e.slot);for(let g of activeGuards.splice(0)){burst(center(g));g.remove()}let b=center(targetFor(e));pulse(b,'guard','GUARD');playSound('guard');await delay(380);break}
  case 'fracture':{let b=center(soul(e.owner));pulse(b,'fracture','−'+e.amount+' SOUL');if(b){let damage=node('fx-damage-number',b);damage.textContent='−'+e.amount;setTimeout(()=>damage.remove(),650)}burst(b);playSound('fracture');await delay(500);break}
@@ -83,7 +115,7 @@ async function play(e){let at=center(elemFor(e.iid,e.slot));switch(e.kind){
  }}
 async function pump(){if(playing)return;playing=true;let token=epoch;try{while(queue.length&&token===epoch&&$('.duel')){try{await play(queue.shift())}catch(e){console.warn('Battle presentation:',e.message)}}}finally{playing=false;if(queue.length&&$('.duel'))pump()}}
 export function renderDuelFX(room,links){
- startDuelMusic(room.code);currentLinks=links;clearHoverLinks();
+ startDuelMusic(room.code);currentLinks=links;clearHoverLinks();syncAttackPath(room.pendingAttack);
  let prev=snapshot?.code===room.code?snapshot:null;
  if(!prev){epoch++;queue=[];$('#duelFx')?.replaceChildren();if(room.phase!=='Mulligan')playSound('phase')}
  else if(room.version>prev.version){
@@ -103,4 +135,4 @@ export function renderDuelFX(room,links){
  }
  snapshot={code:room.code,version:room.version,phase:room.phase,seat:room.controlledSeat,winner:room.winner,decisionKey:decisionKey(room),mana:new Map(room.players.map(p=>[p.id,p.mana])),decks:new Map(room.players.map(p=>[p.id,p.deckCount])),links:new Set(links.map(l=>l.key))};requestAnimationFrame(pump)
 }
-export function resetDuelFX(){stopDuelMusic();clearHoverLinks();activeGuards=[];epoch++;queue=[];snapshot=null;currentLinks=[];$('#duelFx')?.remove();cancelAnimationFrame(frame);clearTimeout(redrawTimeout)}
+export function resetDuelFX(){syncAttackPath(null);stopDuelMusic();clearHoverLinks();activeGuards=[];epoch++;queue=[];snapshot=null;currentLinks=[];$('#duelFx')?.remove();cancelAnimationFrame(frame);clearTimeout(redrawTimeout)}

@@ -192,7 +192,7 @@ test('0.11: normal guarding sacrifices both field and hand support even on a fai
  async function act(action){let q=await a.request('/api/rooms/action','POST',{code,seat,version:r.version,action});assert.equal(q.status,200,q.error);r=q.room}
  await view('A');await act({type:'attack',iid:attacker.iid,target:defender.iid});await view('B');assert.ok(r.legal.guard.includes(guard.iid));assert.ok(r.legal.guard.includes(hand.iid));assert.ok(!r.legal.guard.includes(defender.iid));await act({type:'guard',ids:[guard.iid,hand.iid]});
  while(r.response){await view(r.decisionSeat);await act({type:'pass'})}
- let b=r.players.find(p=>p.side==='B');for(let c of [guard,hand,defender])assert.equal(b.cards.find(x=>x.iid===c.iid).zone,'grave');assert.ok(r.events.filter(e=>e.kind==='guardSacrifice').length>=2);
+ let b=r.players.find(p=>p.side==='B');for(let c of [guard,hand,defender])assert.equal(b.cards.find(x=>x.iid===c.iid).zone,'grave');assert.ok(r.events.find(e=>e.kind==='guardSacrifices').cards.length>=2);
 });
 
 test('0.11: paid two-card draw, Sealed summon HASTE and Sealed field ability',async()=>{
@@ -293,4 +293,70 @@ test('0.11.2: a second authenticated room client sees actual field placement and
  assert.equal((await b.request('/api/rooms/state?code='+code+'&since='+guest.version,'GET',undefined,ub.id)).unchanged,true);
  let rotate=await a.request('/api/rooms/action','POST',{code,version:r.version,action:{type:'rotate',iid:card.iid}},ua.id);assert.equal(rotate.status,200);
  update=await b.request('/api/rooms/state?code='+code+'&since='+guest.version,'GET',undefined,ub.id);assert.equal(update.room.players[0].cards.find(c=>c.iid===card.iid).rotation,90);
+});
+
+async function combatFixture(name){
+ const env=setup(),a=client(env),b=client(env);
+ const ua=(await a.request('/api/register','POST',{username:name+'_a',password:'long-player-password'})).user;
+ const ub=(await b.request('/api/register','POST',{username:name+'_b',password:'long-player-password'})).user;
+ const da=(await a.request('/api/decks')).decks.find(d=>d.starterVersion===96),db=(await b.request('/api/decks')).decks.find(d=>d.starterVersion===96);
+ let r=(await a.request('/api/rooms/create','POST',{deckId:da.id,mode:'automatic'})).room,code=r.code;
+ assert.equal((await b.request('/api/rooms/join','POST',{code,deckId:db.id})).status,200);
+ const store=env.ROOMS.get(code).s,s=await store.get('state'),[pa,pb]=s.players;
+ for(const p of s.players){p.mulligan=true;p.ownTurns=3;p.mana=0;p.breachMana=0}
+ s.active=pa.id;s.phase='Battle';s.response=null;s.pendingAttack=null;s.optionalAuto=null;
+ const locate=(p,cid,zone,slot,extra={})=>{let c=p.cards.find(c=>c.cid==='hx096-'+cid&&!['field','mana','guarding'].includes(c.zone));assert.ok(c,cid);Object.assign(c,{zone,slot:slot||null,faceDown:zone==='sealed',rotation:0,newly:false},extra);return c};
+ const save=async()=>{s.version++;await store.put('state',s)};
+ const view=async side=>(await (side==='A'?a:b).request('/api/rooms/state?code='+code)).room;
+ const act=async(side,action,status=200)=>{let snap=await view(side);let result=await (side==='A'?a:b).request('/api/rooms/action','POST',{code,version:snap.version,action});assert.equal(result.status,status,result.error);return result.room};
+ return {a,b,ua,ub,store,s,pa,pb,locate,save,view,act};
+}
+
+test('0.11.4: cross-row Rank I attack on tapped Rank III, unlimited Guard, synchronized power and grave event',async()=>{
+ const {s,pa,pb,locate,save,view,act}=await combatFixture('combat114');
+ const atk=locate(pa,'imp','field','A-BL',{power:6000}),exhausted=locate(pa,'watcher','field','A-FL',{rotation:90});
+ const target=locate(pb,'knight','field','B-FL',{rotation:90}),back=locate(pb,'runner','field','B-BR'),tapped=locate(pb,'imp','field','B-FC',{rotation:90});
+ const handGuards=['watcher','sentinel','imp','serpent'].map(id=>locate(pb,id,'hand'));
+ await save();let r=await view('A');assert.ok(r.legal.attacks[atk.iid]);assert.ok(r.legal.attacks[atk.iid].targets.includes(target.iid));assert.ok(!r.legal.attacks[atk.iid].targets.includes(back.iid));assert.ok(!r.legal.attacks[atk.iid].targets.includes('soul'));assert.ok(!r.legal.attacks[exhausted.iid]);
+ await act('A',{type:'attack',iid:atk.iid,target:back.iid},400);
+ r=await act('A',{type:'attack',iid:atk.iid,target:target.iid});assert.equal(r.pendingAttack.power,6000);
+ let defending=await view('B');assert.equal(defending.pendingAttack.power,6000);assert.equal(defending.decisionSeat,'B');assert.equal(defending.pendingAttack.target,target.iid);assert.ok(!defending.legal.guard.includes(tapped.iid));assert.ok(!defending.legal.guard.includes(target.iid));
+ const ids=[back.iid,...handGuards.map(c=>c.iid)];assert.ok(ids.every(id=>defending.legal.guard.includes(id)));assert.ok(defending.legal.guardCapacity>=5);
+ await act('B',{type:'guard',ids:[ids[0],ids[0]]},400);
+ r=await act('B',{type:'guard',ids});assert.equal(r.pendingAttack,null);
+ let b=r.players.find(p=>p.side==='B');for(let id of [...ids,target.iid])assert.equal(b.cards.find(c=>c.iid===id).zone,'grave');
+ assert.equal(r.events.find(e=>e.kind==='blockCards').cards.length,5);assert.equal(r.events.find(e=>e.kind==='guardSacrifices').cards.length,5);
+ assert.ok(r.events.find(e=>e.kind==='destroy').cards.some(c=>c.iid===target.iid&&c.slot==='B-FL'));
+ assert.equal((await view('A')).players[1].cards.find(c=>c.iid===target.iid).zone,'grave');
+});
+
+test('0.11.4: eight physical Mana cores skip Recharge; temporary Breach bonus does not',async()=>{
+ const {s,pa,locate,save,view,act,store}=await combatFixture('mana114');
+ pa.rank=4;s.phase='Draw';pa.breachMana=1;pa.mana=8;
+ for(let i=0;i<7;i++)locate(pa,i<4?'imp':'watcher','mana');
+ const charge=locate(pa,'runner','hand');await save();
+ let r=await act('A',{type:'draw'});assert.equal(r.phase,'Recharge');
+ r=await act('A',{type:'charge',iid:charge.iid});assert.equal(r.phase,'Main');assert.equal(r.players[0].cards.filter(c=>c.zone==='mana').length,8);
+ let next=await store.get('state');next.phase='Draw';next.version++;await store.put('state',next);
+ r=await act('A',{type:'draw'});assert.equal(r.phase,'Main');assert.ok(r.events.some(e=>e.version===r.version&&e.kind==='phase'&&e.title==='MAIN'));assert.ok(!r.events.some(e=>e.version===r.version&&e.title==='RECHARGE'));
+});
+
+test('0.11.4: ordinary, Sealed and Incarnation placements skip opponent BLITZ, but ACT still permits it',async()=>{
+ const {s,pa,pb,locate,save,view,act,store}=await combatFixture('summon114');
+ s.phase='Main';pa.rank=3;pa.mana=6;pa.breachMana=6;pb.rank=2;pb.mana=3;pb.breachMana=3;
+ const summon=locate(pa,'imp','hand'),reflex=locate(pb,'reflex','hand');
+ locate(pb,'imp','field','B-FL');locate(pb,'watcher','field','B-FC');await save();
+ let r=await act('A',{type:'summon',iid:summon.iid,slot:'A-BL'});assert.equal(r.response,null);assert.equal(r.players[0].cards.find(c=>c.iid===summon.iid).zone,'field');
+ let ability=r.legal.abilities.find(x=>x.iid===summon.iid);assert.ok(ability);
+ r=await act('A',{type:'ability',iid:ability.iid,index:ability.index,target:ability.target});assert.ok(r.response);
+ let def=await view('B');assert.ok(def.legal.abilities.some(x=>x.iid===reflex.iid),'opponent genuinely has a legal BLITZ');
+ r=await act('B',{type:'pass'});while(r.response)r=await act(r.decisionSeat,{type:'pass'});
+ let t=await store.get('state'),p=t.players[0];p.mana=9;p.breachMana=9;
+ locate(p,'watcher','field','A-FL');locate(p,'sentinel','field','A-FC');locate(p,'serpent','field','A-FR');
+ const sealed=p.cards.find(c=>c.zone==='sealed');t.version++;await store.put('state',t);
+ r=await view('A');ability=r.legal.abilities.find(x=>x.iid===sealed.iid);assert.ok(ability);
+ r=await act('A',{type:'ability',iid:sealed.iid,index:ability.index,target:ability.target});assert.equal(r.response,null);assert.equal(r.players[0].cards.find(c=>c.iid===sealed.iid).zone,'field');
+ t=await store.get('state');p=t.players[0];const right=p.cards.find(c=>c.slot==='A-FR');right.zone='hand';right.slot=null;right.rotation=0;p.mana=3;p.breachMana=3;t.version++;await store.put('state',t);
+ r=await view('A');const commander=p.cards.find(c=>c.zone==='commander');assert.ok(r.legal.slots[commander.iid]?.slots.includes('A-FR'));
+ r=await act('A',{type:'incarnation',iid:commander.iid,slot:'A-FR'});assert.equal(r.response,null);assert.equal(r.players[0].cards.find(c=>c.iid===commander.iid).form,'warlord');
 });
