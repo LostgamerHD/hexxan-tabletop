@@ -20,7 +20,7 @@ async function internal(stub,path,data){return stub.fetch(new Request('https://i
 function parseAvatar(value){if(value==='')return null;if(typeof value!=='string')throw Error('Invalid avatar');let m=value.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);if(!m)throw Error('Choose a PNG, JPEG or WebP profile picture');let bytes=Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0));if(bytes.length<16||bytes.length>90000)throw Error('Profile picture must be below 90 KB after compression');let signature=(start,arr)=>arr.every((x,i)=>bytes[start+i]===x);let ok=m[1]==='image/png'?signature(0,[137,80,78,71,13,10,26,10]):m[1]==='image/jpeg'?signature(0,[255,216,255]):signature(0,[82,73,70,70])&&signature(8,[87,69,66,80]);if(!ok)throw Error('Invalid image signature');return {mime:m[1],bytes:bytes.buffer}}
 const secretOk=(req)=>{let origin=req.headers.get('Origin');return !origin||origin===new URL(req.url).origin};
 export default {async fetch(req,env){let u=new URL(req.url);try{
- if(u.pathname==='/api/version'&&req.method==='GET')return json({build:'0.9.0',duelProtocol:3});
+ if(u.pathname==='/api/version'&&req.method==='GET')return json({build:'0.9.1',duelProtocol:3});
  if(u.pathname.startsWith('/api/')){if(!['GET','HEAD'].includes(req.method)&&!secretOk(req))return fail('Invalid origin',403);let hub=env.HUB.get(env.HUB.idFromName('main-v1'));return await hub.fetch(req)}
  if(/^\/atelier(?:\.html)?\/?$/i.test(decodeURIComponent(u.pathname))){let hub=env.HUB.get(env.HUB.idFromName('main-v1')),r=await hub.fetch(new Request(new URL('/api/me',u),{headers:req.headers}));if(!r.ok||((await r.json()).user?.role!=='admin'))return new Response('Administrator access required',{status:403})}
  let assetReq=u.pathname==='/'?new Request(new URL('/index.html',u),req):req;let r=await env.ASSETS.fetch(assetReq);let h=new Headers(r.headers);h.set('X-Content-Type-Options','nosniff');h.set('X-Frame-Options','SAMEORIGIN');h.set('Referrer-Policy','same-origin');return new Response(r.body,{status:r.status,headers:h});
@@ -71,7 +71,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){let j=crypto.getRandomValues(n
 function createPlayer(user,deck,cat,side){let map=new Map(cat.map(c=>[c.id,c])),cards=[],order=0;for(const [sec,entries] of Object.entries(deck.sections))for(let e of entries)for(let n=0;n<e.count;n++){let c=map.get(e.id);if(!c)throw Error('Invalid catalog snapshot');cards.push({iid:random(12),cid:e.id,owner:user.id,zone:sec==='main'?'deck':sec,faceDown:sec==='main'||sec==='sealed',rotation:0,slot:null,form:'front',power:c.front.power,guard:c.front.guard,critical:c.front.critical,order:order++})}
  let deckCards=shuffle(cards.filter(c=>c.zone==='deck'));deckCards.forEach((c,i)=>{c.order=i;if(i<6){c.zone='hand';c.faceDown=false}});return {id:user.id,name:user.displayName,avatar:user.avatar||'',side,rank:1,mana:0,rankedTurn:0,incarnated:false,handCount:6,cards,catalog:cat}}
 function visible(state,uid){let players=state.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar||'',side:p.side,rank:p.rank,mana:p.mana,incarnated:p.incarnated,handCount:p.cards.filter(c=>c.zone==='hand').length,deckCount:p.cards.filter(c=>c.zone==='deck').length,sealedCount:p.cards.filter(c=>c.zone==='sealed').length,cards:p.cards.filter(c=>c.zone!=='deck'&&(p.id===uid||!['hand','sealed'].includes(c.zone))).map(c=>p.id!==uid&&c.faceDown?{iid:c.iid,owner:c.owner,zone:c.zone,slot:c.slot,rotation:c.rotation,faceDown:true,order:c.order}:c)}));
- let known=new Set(players.flatMap(p=>p.cards.map(c=>c.cid).filter(Boolean)));let catalog=state.players.flatMap(p=>p.catalog).filter(c=>known.has(c.id));return {engineVersion:'0.9.0',duelProtocol:3,solo:!!state.soloOwner,controlledSeat:state.players.find(p=>p.id===uid)?.side||'A',code:state.code,mode:state.mode,version:state.version,players,catalog:[...new Map(catalog.map(c=>[c.id,c])).values()],active:state.active,phase:state.phase,turn:state.turn,winner:state.winner||null,events:(state.events||[]).slice(-32),pendingAttack:state.pendingAttack||null,legal:state.mode==='automatic'?automaticLegal(state,state.players.find(p=>p.id===uid)):null,response:state.response?{priority:state.response.priority,count:state.response.stack.length}:null,decisionSeat:state.mode==='automatic'?state.players.find(p=>p.id===decisionOwner(state))?.side:null,log:state.log.slice(-30)}}
+ let known=new Set(players.flatMap(p=>p.cards.map(c=>c.cid).filter(Boolean)));let catalog=state.players.flatMap(p=>p.catalog).filter(c=>known.has(c.id));return {engineVersion:'0.9.1',duelProtocol:3,solo:!!state.soloOwner,controlledSeat:state.players.find(p=>p.id===uid)?.side||'A',code:state.code,mode:state.mode,version:state.version,players,catalog:[...new Map(catalog.map(c=>[c.id,c])).values()],active:state.active,phase:state.phase,turn:state.turn,winner:state.winner||null,events:(state.events||[]).slice(-32),pendingAttack:state.pendingAttack||null,legal:state.mode==='automatic'?automaticLegal(state,state.players.find(p=>p.id===uid)):null,response:state.response?{priority:state.response.priority,count:state.response.stack.length}:null,decisionSeat:state.mode==='automatic'?state.players.find(p=>p.id===decisionOwner(state))?.side:null,log:state.log.slice(-30)}}
 const phases=['Standby','Draw','Recharge','Main','Battle','End'];
 export class DuelRoom{
  constructor(ctx,env){this.s=ctx.storage;this.env=env}
@@ -177,7 +177,7 @@ function resolveStarter(s,p,c,d,f,a,request,options={}){
  if(!['draw','power','weaken','move','destroy','ritual'].includes(cmd.op))throw Error('Unsupported starter effect');
  if(options.check)return cost;
  if(!options.prepaid){if(s.mode==='automatic')spendMana(p,cost);else p.mana-=cost;}
- if(soul)p.soulUsed=true;else if(!spell&&!ritual)c.effectTurns={...c.effectTurns,[c.form]:s.turn};
+ if(soul){p.soulUsed=true;c.rotation=90;}else if(!spell&&!ritual)c.effectTurns={...c.effectTurns,[c.form]:s.turn};
  if(cmd.op==='draw'){if(drawCards(p,cmd.amount||1)<(cmd.amount||1))s.winner=opponent.id}
  if(cmd.op==='power'||cmd.op==='weaken'){let previous=x.power;x.power=Math.max(0,Math.min(50000,x.power+(cmd.op==='power'?1:-1)*cmd.amount));x.cvPowerBonus=(x.cvPowerBonus||0)+x.power-previous}
  if(cmd.op==='move')moveCard(s,owner,x,cmd.zone);
@@ -221,7 +221,7 @@ function automaticLegal(s,p){
  if(s.phase==='Draw'){l.actions=['draw'];return l}
  if(s.phase==='Recharge'){l.actions=['phase'];if(p.ownTurns>1&&p.rank<4&&!p.rankedTurn&&!p.chargeCount&&p.mana>=1)l.actions.push('promote');if(p.chargeCount<2&&cores(p).length<p.rank*2&&hand(p).length)l.actions.push('charge');return l}
  if(s.phase==='Main'){
- l.actions=['phase'];for(let c of hand(p)){let d=definition(p,c),f=d.front;if(d.family==='Unit'&&f.rank<=p.rank&&f.mana<=p.mana){let slots=homeSlots(p).filter(z=>vacant(s,z));if(slots.length)l.slots[c.iid]={type:'summon',slots,cost:f.mana}}}
+ l.actions=['phase'];for(let c of hand(p)){let d=definition(p,c),f=d.front;if(d.family==='Unit'&&f.rank<=p.rank&&f.mana<=p.mana){let placed=field(p).filter(x=>x.zone==='field');let slots=homeSlots(p).filter(z=>vacant(s,z)&&(placed.length?placed.some(x=>adjacent(x.slot,z)):['BL','BR'].includes(z.split('-')[1])));if(slots.length)l.slots[c.iid]={type:'summon',slots,cost:f.mana}}}
  if(p.maneuverTurn!==s.turn)for(let c of field(p).filter(ready)){let slots=slotsFor(p.side).filter(z=>vacant(s,z)&&adjacent(c.slot,z));if(slots.length)l.slots[c.iid]={type:'maneuver',slots,cost:0}}
  let c=p.cards.find(x=>x.zone==='commander'&&x.cid==='covenant-serph');if(c&&!p.incarnated&&p.incAttemptTurn!==s.turn&&p.rank>=3&&p.mana>=3&&linkedPairs([p],p.catalog).some(pair=>[pair.a,pair.b].every(i=>affinityOf(p,findCard(p,i))==='Demonic'))){let slots=homeSlots(p).filter(z=>z.includes('-F')&&vacant(s,z));if(slots.length)l.slots[c.iid]={type:'incarnation',slots,cost:3}}
  l.abilities=scriptChoices(s,p);return l
@@ -247,7 +247,7 @@ function resolveQueued(s,item,events,reactive=false){
  let p=s.players.find(x=>x.id===item.owner),c=findCard(p,item.iid);
  if(!c)return;
  try{
- if(item.type==='summon'){if(c.zone!=='hand'||!vacant(s,item.slot))throw Error('Summon destination unavailable');moveCard(s,p,c,'field',item.slot);c.rotation=0;c.newly=true;if(scriptChoices(s,p,'AUTO',c.iid).length)s.optionalAuto={owner:p.id,iid:c.iid}}
+ if(item.type==='summon'){if(c.zone!=='hand'||!vacant(s,item.slot)||!(field(p).length?field(p).some(x=>adjacent(x.slot,item.slot)):['BL','BR'].includes(item.slot.split('-')[1])))throw Error('Summon destination unavailable');moveCard(s,p,c,'field',item.slot);c.rotation=0;c.newly=true;if(scriptChoices(s,p,'AUTO',c.iid).length)s.optionalAuto={owner:p.id,iid:c.iid}}
  else if(item.type==='incarnation'){if(c.zone!=='commander'||p.incarnated||!vacant(s,item.slot)||!linkedPairs([p],p.catalog).some(pair=>[pair.a,pair.b].every(i=>affinityOf(p,findCard(p,i))==='Demonic')))throw Error('Incarnation condition no longer valid');let d=definition(p,c);moveCard(s,p,c,'field',item.slot);c.form='warlord';c.power=d.warlord.power;c.guard=d.warlord.guard;c.critical=d.warlord.critical;c.rotation=0;c.newly=true;p.incarnated=true}
  else if(item.type==='ability'){let d=definition(p,c),f=scriptFace(p,c),ability=f.abilities[item.index];if(c.form!==item.form||c.zone!==item.zone)throw Error('Ability source no longer valid');let msg=resolveStarter(s,p,c,d,f,ability,item,{prepaid:true,reactive});s.log.push(msg)}
  }catch(e){if(item.type==='ability'&&['Spell','Sealed Ritual'].includes(definition(p,c).family)&&['hand','sealed'].includes(c.zone))moveCard(s,p,c,'grave');s.log.push('Effect failed: '+e.message+' (cost remains paid).')}
@@ -274,7 +274,7 @@ function automaticAction(s,p,a){
  need(l.actions.includes(a.type));
  switch(a.type){
  case 'draw':requiredDraw(s,p);s.phase='Recharge';events.push({kind:'card',owner:p.id},{kind:'phase',title:'RECHARGE',owner:p.id});break;
- case 'promote':spendMana(p,1);p.rank++;p.rankedTurn=s.turn;events.push({kind:'mana',owner:p.id,amount:p.mana});break;
+ case 'promote':spendMana(p,1);p.rank++;p.rankedTurn=s.turn;events.push({kind:'rank',owner:p.id,rank:p.rank},{kind:'mana',owner:p.id,amount:p.mana});break;
  case 'charge':need(c?.zone==='hand','Choose a hand card');moveCard(s,p,c,'mana');c.rotation=0;p.mana++;p.chargeCount++;requiredDraw(s,p);events.push({kind:'mana',owner:p.id,amount:p.mana});break;
  case 'phase':if(s.phase==='Recharge'){s.phase='Main'}else if(s.phase==='Main'&&!(p.id===s.first&&p.ownTurns===1)){s.phase='Battle'}else{events.push({kind:'phase',title:'END',owner:p.id});for(let pl of s.players)for(let x of pl.cards)clearBonus(x);s.turn++;autoStart(s,opponentOf(s,p),events);return {events,message:msg+'ended turn.'}}events.push({kind:'phase',title:s.phase.toUpperCase(),owner:p.id});break;
  default:throw Error('Unknown automatic action');
