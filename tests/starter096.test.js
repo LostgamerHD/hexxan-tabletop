@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {HEXXAN_096_CARDS,hexxanStarter} from '../src/starter-v096.js';import {validateDeck} from '../public/rules.js';
+for(const variant of ['weave','rupture'])test(variant+' starter deck is legal',()=>{let deck=hexxanStarter(variant),v=validateDeck(deck,HEXXAN_096_CARDS);assert.deepEqual(v.errors,[]);assert.equal(v.counts.main,50);assert.equal(v.counts.soul,6);assert.equal(v.counts.commander,1)});
