@@ -199,3 +199,21 @@ body:has(#app .arena)>main{flex:1;min-height:0;overflow:hidden}
 .fx-breach-guard span{position:absolute;bottom:0;background:#000d;padding:3px 5px}
 @keyframes guardArrival{from{opacity:0;transform:translate(-50%,-100%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 @media(max-width:850px){.arena .commander-cutout{width:90px!important;height:110px!important}.arena .hud-own .commander-cutout{left:-55px}}
+
+/* 0.9.4: hover-only inspector; reserve no empty column. */
+.arena-layout,.inspector-closed .arena-layout,:fullscreen .arena-layout{grid-template-columns:minmax(0,1fr)!important}
+.arena .arena-inspector{display:none;position:absolute;left:8px;top:51px;bottom:auto;width:clamp(195px,18vw,265px);max-height:calc(100% - 170px);overflow:auto;z-index:35;border:1px solid #777;background:#111f;box-shadow:0 12px 35px #000b;pointer-events:none}
+.arena .arena-inspector.visible{display:block}
+.arena .arena-inspector .inspect{max-width:180px}
+/* Both Commander cutouts belong on the left of the board, not beside the opponent name. */
+.arena .arena-opponent .arena-hud{position:static}
+.arena .arena-opponent .commander-cutout{position:fixed;left:12px!important;right:auto!important;top:72px!important;bottom:auto!important;width:145px!important;height:185px!important;z-index:2!important;mask-image:linear-gradient(to bottom,#000 70%,transparent)}
+.arena .arena-bottom .commander-cutout{left:0!important;bottom:40px!important;width:130px!important;height:155px!important}
+.arena .arena-opponent .hud-foreground{z-index:3}
+@media(max-width:850px){.arena .arena-opponent .commander-cutout{width:85px!important;height:110px!important;top:95px!important}.arena .arena-inspector{width:190px}}
+
+.fx-effect-banner{display:flex;align-items:center;gap:14px;max-width:min(500px,80vw);padding:12px 20px;background:#090909ef;border:1px solid #c5c5c5;box-shadow:0 12px 40px #000b}
+.fx-effect-banner>div:first-child{width:90px;max-height:125px;flex-shrink:0;overflow:hidden}
+.fx-effect-banner img{max-width:100%;max-height:125px;object-fit:contain}
+.fx-effect-banner p{font-size:13px;line-height:1.5;color:#ddd;margin:7px 0 0;white-space:normal}
+.fx-declared-arrow{height:3px!important;background:linear-gradient(90deg,#f5f5f5,#b91f1f)!important;box-shadow:0 0 12px #fff8;z-index:25}
